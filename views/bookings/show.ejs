@@ -13,6 +13,8 @@
 <div class="col-lg-5"><div class="booking-card sticky-top">
 <h4>Price details</h4>
 <div class="price-row"><span>₹<%=booking.pricePerNight.toLocaleString('en-IN')%> × <%=booking.nights%> nights</span><span>₹<%=booking.subtotal.toLocaleString('en-IN')%></span></div>
+<% if(booking.discount){%><div class="price-row text-success"><span>Coupon <%=booking.couponCode||''%></span><span>−₹<%=booking.discount.toLocaleString('en-IN')%></span></div><%}%>
+<% if(booking.lengthDiscount){%><div class="price-row text-success"><span>Length-of-stay discount</span><span>−₹<%=booking.lengthDiscount.toLocaleString('en-IN')%></span></div><%}%>
 <div class="price-row"><span>Cleaning fee</span><span>₹<%=booking.cleaningFee.toLocaleString('en-IN')%></span></div>
 <div class="price-row"><span>Service fee</span><span>₹<%=booking.serviceFee.toLocaleString('en-IN')%></span></div>
 <div class="price-row"><span>Taxes (GST)</span><span>₹<%=booking.taxes.toLocaleString('en-IN')%></span></div>
@@ -27,6 +29,7 @@
 <% if(!['cancelled','completed','rejected'].includes(booking.status)){%>
 <form method="post" action="/bookings/<%=booking._id%>/cancel" onsubmit="return confirm('Cancel this booking? Refund depends on the cancellation policy.')">
 <button class="btn btn-outline-danger w-100 mt-2">Cancel booking</button></form><%}%>
+<form method="post" action="/messages/start/<%=booking.listing._id%>"><button class="btn btn-outline-dark w-100 mt-2">Message host</button></form>
 <p class="small text-muted mt-3 mb-0">Cancellation policy: <b><%=booking.cancellationPolicy%></b></p>
 </div></div></div></div>
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>

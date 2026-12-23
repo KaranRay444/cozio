@@ -15,6 +15,7 @@ router.post(
 );
 
 // REVIEW DELETE ROUTE
+router.post("/:reviewId/flag", isLoggedIn, wrapAsync(reviewController.flagReview));
 router.delete(
   "/:reviewId",
   isLoggedIn,

@@ -1,6 +1,22 @@
 <% layout("/layouts/boilerplate.ejs") %>
-<div class="py-4"><h1 class="fw-bold">Wishlist</h1>
+<div class="py-4"><div class="d-flex justify-content-between flex-wrap gap-2">
+<div><h1 class="fw-bold mb-1">Wishlist</h1><p class="text-muted">Saved stays and your collections.</p></div>
+<form method="post" action="/wishlist/collections" class="d-flex gap-2 align-items-start">
+<input name="name" class="form-control" placeholder="New collection name" maxlength="60" required>
+<button class="btn btn-dark text-nowrap">+ Collection</button></form></div>
 <% if(!listings.length){%><div class="empty-state"><h4>Nothing saved yet</h4><a class="btn btn-dark" href="/listings">Explore stays</a></div><%}%>
-<div class="row g-3"><% for(let l of listings){%><div class="col-md-4"><a class="text-decoration-none text-dark" href="/listings/<%=l._id%>">
-<div class="dash-card"><img src="<%=l.img.url%>" class="trip-thumb w-100 mb-2" style="height:160px" alt=""><h5><%=l.title%></h5>
-<p class="text-muted mb-0"><%=l.location%> · ₹<%=l.price.toLocaleString('en-IN')%>/night</p></div></a></div><%}%></div></div>
+<div class="row g-3"><% for(let l of listings){%><div class="col-md-4"><div class="dash-card h-100">
+<a class="text-decoration-none text-dark" href="/listings/<%=l._id%>">
+<img src="<%=l.img.url%>" class="trip-thumb w-100 mb-2" style="height:160px" alt=""><h5><%=l.title%></h5>
+<p class="text-muted"><%=l.location%> · ₹<%=l.price.toLocaleString('en-IN')%>/night</p></a>
+<% if(typeof collections!=='undefined'&&collections.length){%>
+<form method="post" action="/wishlist/<%=l._id%>/collection" class="d-flex gap-2">
+<select name="collectionId" class="form-select form-select-sm"><% for(let c of collections){%><option value="<%=c._id%>"><%=c.name%></option><%}%></select>
+<button class="btn btn-sm btn-outline-dark text-nowrap">Add</button></form><%}%>
+</div></div><%}%></div>
+<% for(let c of (typeof collections!=='undefined'?collections:[])){%>
+<h4 class="mt-4"><%=c.name%> <small class="text-muted">(<%=(c.listings||[]).length%>)</small></h4>
+<div class="row g-3"><% for(let l of (c.listings||[])){%><div class="col-md-4"><a class="text-decoration-none text-dark" href="/listings/<%=l._id%>">
+<div class="dash-card"><img src="<%=l.img.url%>" class="trip-thumb w-100 mb-2" style="height:140px" alt=""><h5><%=l.title%></h5>
+<p class="text-muted mb-0"><%=l.location%></p></div></a></div><%}%></div><%}%>
+</div>

@@ -9,4 +9,5 @@ router.get('/:id/invoice',wrapAsync(c.invoice));
 router.post('/:id/cancel',wrapAsync(c.cancel));
 router.post('/:id/order',wrapAsync(c.createOrder));
 router.post('/:id/verify',wrapAsync(c.verifyPayment));
+router.post('/:id/host-review',wrapAsync(c.hostReviewGuest));
 module.exports=router;

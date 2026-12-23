@@ -9,7 +9,7 @@
 <div class="row g-3"><% for(let l of listings){%><div class="col-md-4"><div class="dash-card h-100">
 <img src="<%=l.img.url%>" class="trip-thumb w-100 mb-2" style="height:150px" alt="">
 <h5><%=l.title%></h5><p class="small text-muted"><%=l.location%> · ₹<%=l.price.toLocaleString('en-IN')%>/night · <%=l.status||'published'%></p>
-<a class="btn btn-sm btn-outline-dark" href="/listings/<%=l._id%>">View</a> <a class="btn btn-sm btn-dark" href="/listings/<%=l._id%>/edit">Edit</a>
+<a class="btn btn-sm btn-outline-dark" href="/listings/<%=l._id%>">View</a> <a class="btn btn-sm btn-dark" href="/listings/<%=l._id%>/edit">Edit</a> <a class="btn btn-sm btn-outline-dark" href="/host/calendar/<%=l._id%>">Calendar & pricing</a>
 </div></div><%}%></div>
 <h4 class="mt-4">Recent bookings</h4><%- include('booking-table.ejs',{bookings:bookings.slice(0,10)}) %>
 </div>

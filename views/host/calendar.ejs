@@ -1,0 +1,41 @@
+<% layout("/layouts/boilerplate.ejs") %>
+<% const p=listing.pricing||{}; %>
+<div class="py-4"><a href="/host" class="text-muted small">← Host dashboard</a>
+<h1 class="fw-bold mt-2">Calendar & pricing</h1>
+<p class="text-muted"><%=listing.title%> · <%=listing.location%> · ₹<%=listing.price.toLocaleString('en-IN')%>/night base</p>
+<div class="row g-4"><div class="col-lg-7">
+<div class="dash-card mb-4"><h4>Upcoming bookings</h4>
+<% if(!bookings.length){%><p class="text-muted mb-0">No upcoming bookings.</p><%}%>
+<% for(let b of bookings){%><div class="d-flex justify-content-between border-bottom py-2">
+<span><b><%=b.guest.username%></b> · <%=b.confirmationCode%></span>
+<span class="small"><%=b.checkIn.toDateString()%> → <%=b.checkOut.toDateString()%> · <span class="status-pill status-<%=b.status%>"><%=b.status%></span></span></div><%}%>
+</div>
+<div class="dash-card"><h4>Blocked dates</h4>
+<% if(!(listing.blockedDates||[]).length){%><p class="text-muted">No blocked ranges. Block dates when the place is unavailable.</p><%}%>
+<% for(let b of (listing.blockedDates||[])){%><div class="d-flex justify-content-between align-items-center border-bottom py-2">
+<span><%=new Date(b.start).toDateString()%> → <%=new Date(b.end).toDateString()%> <small class="text-muted"><%=b.reason||''%></small></span>
+<form method="post" action="/host/calendar/<%=listing._id%>"><input type="hidden" name="action" value="unblock">
+<input type="hidden" name="blockId" value="<%=b._id%>"><button class="btn btn-sm btn-outline-danger">Unblock</button></form></div><%}%>
+<form method="post" action="/host/calendar/<%=listing._id%>" class="row g-2 mt-3">
+<input type="hidden" name="action" value="block">
+<div class="col-5"><label class="form-label small">From</label><input type="date" name="start" class="form-control" required></div>
+<div class="col-5"><label class="form-label small">To (checkout)</label><input type="date" name="end" class="form-control" required></div>
+<div class="col-2 d-flex align-items-end"><button class="btn btn-dark w-100">Block</button></div>
+<div class="col-12"><input name="reason" class="form-control" placeholder="Reason (optional)"></div></form></div>
+</div><div class="col-lg-5"><div class="booking-card">
+<h4>Pricing rules</h4>
+<form method="post" action="/host/calendar/<%=listing._id%>"><input type="hidden" name="action" value="pricing">
+<label class="form-label small">Weekend price multiplier (1 = same, 1.25 = +25%)</label>
+<input type="number" step="0.05" min="0.5" max="3" name="weekendMultiplier" class="form-control mb-2" value="<%=p.weekendMultiplier||1%>">
+<label class="form-label small">Weekly discount % (7+ nights)</label>
+<input type="number" min="0" max="90" name="weeklyDiscountPct" class="form-control mb-2" value="<%=p.weeklyDiscountPct||0%>">
+<label class="form-label small">Monthly discount % (28+ nights)</label>
+<input type="number" min="0" max="90" name="monthlyDiscountPct" class="form-control mb-2" value="<%=p.monthlyDiscountPct||0%>">
+<div class="row g-2"><div class="col-4"><label class="form-label small">Min nights</label>
+<input type="number" min="1" name="minNights" class="form-control" value="<%=p.minNights||1%>"></div>
+<div class="col-4"><label class="form-label small">Max nights</label>
+<input type="number" min="1" name="maxNights" class="form-control" value="<%=p.maxNights||365%>"></div>
+<div class="col-4"><label class="form-label small">Advance notice (days)</label>
+<input type="number" min="0" name="advanceNoticeDays" class="form-control" value="<%=p.advanceNoticeDays||0%>"></div></div>
+<button class="btn btn-dark w-100 mt-3">Save pricing rules</button></form>
+</div></div></div></div>

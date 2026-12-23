@@ -22,6 +22,8 @@ const UserRoutes = require("./routes/user");
 const bookingRoutes = require("./routes/booking");
 const dashboardRoutes = require("./routes/dashboard");
 const apiRoutes = require("./routes/api");
+const messageRoutes = require("./routes/message");
+const Listing = require("./models/listing");
 const Notification = require("./models/notification");
 
 const dbUrl = process.env.DB_URL;
@@ -82,8 +84,14 @@ if (mongoPromise) mongoPromise.catch((err)=>console.error("MongoDB connect error
 app.use(async (req,res,next)=>{ try{ if(mongoPromise) await mongoPromise; next(); }catch(err){ next(err); } });
 
 app.use(async (req, res, next) => {
-  res.locals.unreadCount = 0;
-  if (req.user) { try { res.locals.unreadCount = await Notification.countDocuments({ user: req.user._id, read: false }); } catch(e) {} }
+  res.locals.unreadCount = 0; res.locals.unreadMessages = 0;
+  res.locals.pageTitle = "Cozio — Vacation rentals, homes and stays";
+  res.locals.metaDescription = "Book vacation rentals and homes on Cozio.";
+  res.locals.ogImage = ""; res.locals.canonicalPath = req.path;
+  if (req.user) { try {
+    res.locals.unreadCount = await Notification.countDocuments({ user: req.user._id, read: false });
+    res.locals.unreadMessages = await require("./controllers/messages").unreadCount(req.user._id);
+  } catch(e) {} }
   res.locals.success = req.flash("success");
   res.locals.error = req.flash("error");
   res.locals.currentUser = req.user;
@@ -96,11 +104,24 @@ app.get("/health", (req, res) => {
 });
 
 app.get("/", (req, res) => {
-  res.render("home.ejs");
+  res.render("home.ejs", { pageTitle: "Cozio — Vacation rentals, homes and stays",
+    metaDescription: "Book vacation rentals, homes and unique stays on Cozio with instant booking, secure payments and host dashboards." });
+});
+app.get("/robots.txt", (req, res) => {
+  res.type("text/plain").send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /host\nDisallow: /bookings\nDisallow: /messages\nSitemap: ${req.protocol}://${req.get("host")}/sitemap.xml\n`);
+});
+app.get("/sitemap.xml", async (req, res) => {
+  const base = `${req.protocol}://${req.get("host")}`;
+  let listings = [];
+  try { listings = await Listing.find({ status: { $nin: ["paused","flagged"] } }).select("_id updatedAt").limit(500).lean(); } catch(e) {}
+  const urls = ["/", "/listings", ...listings.map(l => `/listings/${l._id}`)];
+  res.type("application/xml").send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">` +
+    urls.map(u => `<url><loc>${base}${u}</loc></url>`).join("") + `</urlset>`);
 });
 
 app.use("/api/v1", apiRoutes);
 app.use("/bookings", bookingRoutes);
+app.use("/messages", messageRoutes);
 app.use("/", dashboardRoutes);
 app.use("/listings", listingsRoutes);
 app.use("/listings/:id/reviews", reviewsRoutes);

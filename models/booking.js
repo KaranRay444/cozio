@@ -14,7 +14,7 @@ const s=new Schema({
  cancellationPolicy:{type:String,enum:['flexible','moderate','strict'],default:'moderate'},
  cancelledAt:Date,cancelledBy:{type:Schema.Types.ObjectId,ref:'User'},refundAmount:{type:Number,default:0},
  payoutStatus:{type:String,enum:['pending','paid','not_applicable'],default:'pending'},
- specialRequests:String,holdExpiresAt:Date
+ specialRequests:String,holdExpiresAt:Date,couponCode:String,discount:{type:Number,default:0},lengthDiscount:{type:Number,default:0},couponCounted:{type:Boolean,default:false}
 },{timestamps:true});
 s.index({listing:1,checkIn:1,checkOut:1,status:1});
 module.exports=mongoose.model('Booking',s);

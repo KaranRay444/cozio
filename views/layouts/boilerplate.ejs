@@ -4,7 +4,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cozio</title>
+    <title><%= typeof pageTitle !== 'undefined' && pageTitle ? pageTitle : 'Cozio' %></title>
+    <meta name="description" content="<%= typeof metaDescription !== 'undefined' ? metaDescription : 'Book vacation rentals and homes on Cozio.' %>">
+    <meta property="og:title" content="<%= typeof pageTitle !== 'undefined' && pageTitle ? pageTitle : 'Cozio' %>">
+    <meta property="og:description" content="<%= typeof metaDescription !== 'undefined' ? metaDescription : '' %>">
+    <meta property="og:type" content="website">
+    <% if (typeof ogImage !== 'undefined' && ogImage) { %><meta property="og:image" content="<%= ogImage %>"><% } %>
+    <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="/img/favicon.png" type="image/png">
     <link rel="stylesheet" href="/css/style.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"

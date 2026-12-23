@@ -1,7 +1,8 @@
 const crypto = require('crypto');
 const Listing = require('../models/listing');
 const Booking = require('../models/booking');
-const { parseDate, quote, refundFor, code } = require('../utils/booking');
+const { parseDate, quote, refundFor, code, stayRuleError } = require('../utils/booking');
+const Coupon = require('../models/coupon');
 const { notify } = require('../utils/notify');
 
 async function conflicting(listingId, checkIn, checkOut, excludeId) {
@@ -28,7 +29,16 @@ module.exports.create = async (req, res) => {
   if (!checkIn || !checkOut || checkIn < today || checkOut <= checkIn) { req.flash('error','Choose valid future dates.'); return res.redirect(`/listings/${listing._id}`); }
   if (guests > (listing.maxGuests || 4)) { req.flash('error',`This place allows up to ${listing.maxGuests} guests.`); return res.redirect(`/listings/${listing._id}`); }
   if (await conflicting(listing._id, checkIn, checkOut)) { req.flash('error','Those dates are already booked. Pick different dates.'); return res.redirect(`/listings/${listing._id}`); }
-  const q = quote(listing, checkIn, checkOut, guests);
+  const ruleErr = stayRuleError(listing, checkIn, checkOut);
+  if (ruleErr) { req.flash('error', ruleErr); return res.redirect(`/listings/${listing._id}`); }
+  let coupon = null;
+  if (req.body.couponCode) {
+    coupon = await Coupon.findOne({ code: String(req.body.couponCode).trim().toUpperCase() });
+    const base = quote(listing, checkIn, checkOut, guests);
+    const err = !coupon ? 'Invalid coupon code.' : coupon.isUsable(base.subtotal);
+    if (err) { req.flash('error', err); return res.redirect(`/listings/${listing._id}`); }
+  }
+  const q = quote(listing, checkIn, checkOut, guests, coupon);
   const booking = await Booking.create({ listing: listing._id, guest: req.user._id, host: listing.owner._id,
     checkIn, checkOut, ...q, specialRequests: req.body.specialRequests || '',
     cancellationPolicy: listing.cancellationPolicy || 'moderate',
@@ -40,7 +50,12 @@ module.exports.create = async (req, res) => {
   res.redirect(`/bookings/${booking._id}`);
 };
 
+async function completePastStays() {
+  try { await Booking.updateMany({ status: 'confirmed', checkOut: { $lt: new Date() } }, { $set: { status: 'completed' } }); } catch(e) {}
+}
+module.exports.completePastStays = completePastStays;
 module.exports.myTrips = async (req, res) => {
+  await completePastStays();
   const bookings = await Booking.find({ guest: req.user._id }).populate('listing host').sort({ checkIn: -1 });
   res.render('bookings/index.ejs', { bookings, title: 'My trips' });
 };
@@ -91,6 +106,8 @@ async function markPaid(b, provider, paymentId) {
   if (await conflicting(b.listing._id, b.checkIn, b.checkOut, b._id)) throw new Error('Dates were just booked by someone else.');
   b.paymentStatus = 'paid'; b.paymentProvider = provider; b.paymentId = paymentId; b.paidAt = new Date();
   b.status = b.listing.instantBook === false && b.status === 'pending' ? 'pending' : 'confirmed';
+  if (b.couponCode && !b.couponCounted) { b.couponCounted = true;
+    await Coupon.updateOne({ code: b.couponCode }, { $inc: { usedCount: 1 } }); }
   b.holdExpiresAt = undefined;
   await b.save();
   await notify(b.guest, 'Booking confirmed', `Your stay at ${b.listing.title} is confirmed. Code: ${b.confirmationCode}.`, `/bookings/${b._id}`);
@@ -113,3 +130,18 @@ module.exports.verifyPayment = async (req, res) => {
   } catch (e) { res.status(409).json({ error: e.message }); }
 };
 module.exports.conflicting = conflicting;
+
+module.exports.hostReviewGuest = async (req, res) => {
+  const Review = require('../models/reviews');
+  const b = await Booking.findOne({ _id: req.params.id, host: req.user._id }).populate('guest listing');
+  if (!b) { req.flash('error','Booking not found.'); return res.redirect('/host/bookings'); }
+  if (!(b.status === 'completed' || (b.status === 'confirmed' && b.checkOut <= new Date()))) {
+    req.flash('error','You can review the guest after the stay ends.'); return res.redirect('/host/bookings'); }
+  const exists = await Review.findOne({ booking: b._id, kind: 'host_to_guest' });
+  if (exists) { req.flash('error','You already reviewed this guest for this stay.'); return res.redirect('/host/bookings'); }
+  await Review.create({ rating: Number(req.body.rating), comment: req.body.comment,
+    kind: 'host_to_guest', booking: b._id, listing: b.listing._id, subject: b.guest._id, author: req.user._id });
+  await notify(b.guest, 'Your host reviewed you', `Your stay (${b.confirmationCode}) received a host review.`, '/bookings');
+  req.flash('success','Guest review saved.');
+  res.redirect('/host/bookings');
+};

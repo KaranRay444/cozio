@@ -7,6 +7,11 @@ const userSchema = new Schema({
   status: { type: String, enum: ["active", "suspended"], default: "active" },
   phone: String,
   wishlist: [{ type: Schema.Types.ObjectId, ref: "Listing" }],
+  wishlistCollections: [{ name: String, listings: [{ type: Schema.Types.ObjectId, ref: "Listing" }] }],
+  bio: String, avatarUrl: String, languages: String,
+  identityVerified: { type: Boolean, default: false },
+  hostSince: Date,
+  payout: { upiId: String, accountName: String },
 }, { timestamps: true });
 userSchema.plugin(passportLocalMongoose.default);
 userSchema.virtual("isAdmin").get(function () {

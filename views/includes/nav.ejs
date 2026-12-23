@@ -28,6 +28,7 @@
                     <a class="nav-item nav-link" href="/profile">Profile</a>
                     <a class="nav-item nav-link" href="/bookings">My Trips</a>
                     <a class="nav-item nav-link" href="/wishlist">Wishlist</a>
+                    <a class="nav-item nav-link" href="/messages">Messages<% if (typeof unreadMessages !== 'undefined' && unreadMessages) { %> <span class="badge bg-danger"><%= unreadMessages %></span><% } %></a>
                     <a class="nav-item nav-link" href="/host">Host</a>
                     <a class="nav-item nav-link" href="/notifications">Alerts<% if (unreadCount) { %> <span class="badge bg-danger"><%= unreadCount %></span><% } %></a>
                     <% if (currentUser.isAdmin) { %><a class="nav-item nav-link" href="/admin">Admin</a><% } %>

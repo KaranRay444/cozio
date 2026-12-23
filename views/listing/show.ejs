@@ -16,13 +16,19 @@
                 </h3>
 
                 <div class="card border-0 mb-4">
-                    <img src="<%= listx.img.url %>" class="card-img-top rounded" alt="listing_image "
+                    <img id="galleryMain" src="<%= gallery[0].url %>" class="card-img-top rounded" alt="<%= listx.title %>"
                         style="height: 20rem; object-fit: cover;">
+                    <% if(gallery.length>1){%><div class="d-flex gap-2 mt-2 flex-wrap">
+                    <% gallery.forEach((g,i)=>{%><img src="<%=g.url%>" alt="Photo <%=i+1%> of <%=listx.title%>"
+                      class="rounded gallery-thumb" style="width:84px;height:64px;object-fit:cover;cursor:pointer"
+                      onclick="document.getElementById('galleryMain').src=this.src"><%})%>
+                    </div><%}%>
 
                     <div class="card-body px-0">
                         <p class="card-text text-muted mb-2">
                             <i class="bi bi-geo-alt-fill"></i>
                             <%= listx.location %> &bull; <i>By <%= listx.owner.username %></i>
+                            <% if(listx.ratingCount){%> &bull; ★ <%=listx.ratingAvg%> (<%=listx.ratingCount%> reviews)<%}%>
                         </p>
 
                         <h5 class="fw-bold text-dark">
@@ -37,7 +43,13 @@
 
                 
                 <div class="row g-4 mb-4"><div class="col-md-7">
-                  <p><i class="fa-solid fa-user-group"></i> <%= listx.maxGuests||4 %> guests · <%= listx.bedrooms||1 %> bedrooms · <%= listx.bathrooms||1 %> bathrooms</p>
+                  <p><i class="fa-solid fa-user-group"></i> <%= listx.maxGuests||4 %> guests · <%= listx.bedrooms||1 %> bedrooms · <%= listx.beds||1 %> beds · <%= listx.bathrooms||1 %> bathrooms</p>
+                  <p class="small text-muted">Check-in <%=listx.checkInTime||'14:00'%> · Check-out <%=listx.checkOutTime||'11:00'%><% if(listx.pricing&&listx.pricing.minNights>1){%> · Minimum <%=listx.pricing.minNights%> nights<%}%></p>
+                  <% if(listx.houseRules){%><div class="dash-card mb-3"><h6>House rules</h6><p class="mb-0 small"><%=listx.houseRules%></p></div><%}%>
+                  <% if(typeof unavailable!=='undefined'&&unavailable.length){%><div class="dash-card mb-3"><h6>Unavailable dates</h6>
+                  <% unavailable.slice(0,12).forEach(u=>{%><span class="amenity-chip"><%=u.label%>: <%=new Date(u.start).toLocaleDateString('en-IN')%> → <%=new Date(u.end).toLocaleDateString('en-IN')%></span><%})%>
+                  </div><%}%>
+                  <% if(currentUser && !currentUser.equals(listx.owner._id)){%><form method="post" action="/messages/start/<%=listx._id%>" class="mb-3"><button class="btn btn-outline-dark btn-sm"><i class="fa-regular fa-message"></i> Message host</button></form><%}%>
                   <% if(listx.amenities && listx.amenities.length){%><div><% listx.amenities.forEach(a=>{%><span class="amenity-chip"><%=a%></span><%})%></div><%}%>
                   <p class="text-muted small mt-2">Cancellation: <b><%=listx.cancellationPolicy||'moderate'%></b> · <%=listx.instantBook===false?'Host approval required':'Instant book'%></p>
                   <% if(currentUser){%><form method="post" action="/wishlist/<%=listx._id%>"><button class="btn btn-outline-dark btn-sm"><i class="fa-regular fa-heart"></i> Save to wishlist</button></form><%}%>
@@ -51,6 +63,8 @@
                     <input type="date" name="checkOut" id="checkOut" class="form-control" required></div></div>
                     <label class="form-label small mt-2">Guests</label>
                     <select name="guests" class="form-select"><% for(let i=1;i<=(listx.maxGuests||4);i++){%><option><%=i%></option><%}%></select>
+                    <label class="form-label small mt-2">Coupon code (optional)</label>
+                    <input type="text" name="couponCode" id="couponCode" class="form-control" placeholder="WELCOME10" style="text-transform:uppercase">
                     <label class="form-label small mt-2">Special requests</label>
                     <textarea name="specialRequests" class="form-control" rows="2" placeholder="Early check-in, extra bed…"></textarea>
                     <div id="quoteBox" class="mt-3 small text-muted">Select dates to see total price.</div>
@@ -64,10 +78,10 @@
                 (function(){const ci=document.getElementById('checkIn'),co=document.getElementById('checkOut'),box=document.getElementById('quoteBox');
                 if(!ci)return;const today=new Date().toISOString().slice(0,10);ci.min=today;co.min=today;
                 async function update(){if(!ci.value||!co.value)return;co.min=ci.value;
-                 const r=await fetch('/api/v1/listings/<%=listx._id%>/quote?checkIn='+ci.value+'&checkOut='+co.value);const d=await r.json();
-                 if(d.data){const q=d.data;box.innerHTML='₹'+q.pricePerNight.toLocaleString('en-IN')+' × '+q.nights+' nights + fees & taxes<br><b class="text-dark">Total ₹'+q.total.toLocaleString('en-IN')+'</b>'}
+                 const cp=document.getElementById('couponCode');const r=await fetch('/api/v1/listings/<%=listx._id%>/quote?checkIn='+ci.value+'&checkOut='+co.value+(cp&&cp.value?'&couponCode='+encodeURIComponent(cp.value):''));const d=await r.json();
+                 if(d.data){const q=d.data;box.innerHTML='₹'+q.avgNightly.toLocaleString('en-IN')+' avg × '+q.nights+' nights'+(q.discount?'<br><span class="text-success">Coupon −₹'+q.discount.toLocaleString('en-IN')+'</span>':'')+' + fees & taxes<br><b class="text-dark">Total ₹'+q.total.toLocaleString('en-IN')+'</b>'}
                  else box.textContent=d.error||'Select valid dates.'}
-                ci.onchange=update;co.onchange=update;})();
+                ci.onchange=update;co.onchange=update;const cpEl=document.getElementById('couponCode');if(cpEl)cpEl.onchange=update;})();
                 </script>
 <% if (currentUser && currentUser.equals(listx.owner._id)) { %>
                     <div class="d-flex gap-3 mb-5">
@@ -106,6 +120,12 @@
                                         </fieldset>
                                     </div>
 
+                                    <div class="row g-2 mb-3">
+                                    <% [['cleanliness','Cleanliness'],['accuracy','Accuracy'],['communication','Communication'],['location','Location'],['value','Value']].forEach(([k,label])=>{%>
+                                    <div class="col"><label class="form-label small"><%=label%></label>
+                                    <select name="review[categories][<%=k%>]" class="form-select form-select-sm">
+                                    <option value="">—</option><% for(let i=5;i>=1;i--){%><option value="<%=i%>"><%=i%> ★</option><%}%></select></div><%})%>
+                                    </div>
                                     <div class="mb-3">
                                         <label for="comment" class="form-label">Comments</label>
                                         <textarea name="review[comment]" id="comment" rows="3" class="form-control"
@@ -133,6 +153,13 @@
                                                         <p class="card-text text-secondary small mb-2">
                                                             <%= review.comment %>
                                                         </p>
+                                                        <% if(review.categories){const cats=Object.entries(review.categories).filter(([k,v])=>v); if(cats.length){%>
+                                                        <p class="small text-muted mb-2"><%=cats.map(([k,v])=>k+': '+v+'★').join(' · ')%></p><%}}%>
+                                                        <% if(currentUser && !currentUser.equals(review.author._id)) { %>
+                                                            <form action="/listings/<%= listx._id %>/reviews/<%= review._id %>/flag" method="post" class="d-inline">
+                                                                <button class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:0.8rem;">Report</button>
+                                                            </form>
+                                                        <% } %>
 
                                                         <% if(currentUser && currentUser.equals(review.author._id)) { %>
                                                             <form

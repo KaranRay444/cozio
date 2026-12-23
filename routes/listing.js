@@ -15,8 +15,8 @@ router
   //
   .post(
     isLoggedIn,
+    upload.array("listx[img]", 8),
     validateListing,
-    upload.single("listx[img]"),
     wrapAsync(listingController.createListing)
   );
 
@@ -30,8 +30,8 @@ router
   .put(
     isLoggedIn,
     isOwner,
+    upload.array("listx[img]", 8),
     validateListing,
-    upload.single("listx[img]"),
     wrapAsync(listingController.updateListing)
   )
   .delete(isLoggedIn, isOwner, wrapAsync(listingController.destroyListing));

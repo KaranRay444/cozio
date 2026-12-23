@@ -5,5 +5,10 @@
 <td>₹<%=b.hostPayout.toLocaleString('en-IN')%></td><td><span class="status-pill status-<%=b.status%>"><%=b.status%></span></td>
 <td class="text-nowrap"><% if(b.status==='pending'){%><form class="d-inline" method="post" action="/host/bookings/<%=b._id%>/approve"><button class="btn btn-sm btn-dark">Approve</button></form>
 <form class="d-inline" method="post" action="/host/bookings/<%=b._id%>/reject"><button class="btn btn-sm btn-outline-danger">Decline</button></form><%}%>
-<a class="btn btn-sm btn-outline-secondary" href="/bookings/<%=b._id%>">View</a></td></tr><%}%>
+<a class="btn btn-sm btn-outline-secondary" href="/bookings/<%=b._id%>">View</a>
+<% if(b.status==='completed'||(b.status==='confirmed'&&b.checkOut<=new Date())){%>
+<form class="mt-2" method="post" action="/bookings/<%=b._id%>/host-review">
+<select name="rating" class="form-select form-select-sm mb-1"><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option></select>
+<input name="comment" class="form-control form-control-sm mb-1" placeholder="Review guest" required>
+<button class="btn btn-sm btn-outline-dark">Review guest</button></form><%}%></td></tr><%}%>
 <% if(!bookings.length){%><tr><td colspan="7" class="text-center text-muted py-4">No bookings yet.</td></tr><%}%></tbody></table></div>

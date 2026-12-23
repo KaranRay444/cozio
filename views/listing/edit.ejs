@@ -26,8 +26,8 @@
                                 style="height: 200px; width: 300px; object-fit: cover;" class="img-thumbnail">
                         </div>
                         <div class="mb-3">
-                            <label for="listx_img" class="form-label">Upload New Image</label>
-                            <input id="listx_img" name="listx[img]" type="file" class="form-control"
+                            <label for="listx_img" class="form-label">Add more photos (up to 8 at a time)</label>
+                            <input id="listx_img" name="listx[img]" type="file" class="form-control" multiple accept="image/*"
                                 value="<%= listx.img.url %>">
                         </div>
 
@@ -73,6 +73,22 @@
                             <div class="mb-3 col-md-6"><label class="form-label">Booking type</label>
                             <select name="listx[instantBook]" class="form-select"><option value="true" selected>Instant book</option><option value="false">Request to book</option></select></div>
                         </div>
+
+<div class="row g-3">
+<div class="mb-3 col-md-4"><label class="form-label">Property type</label>
+<select name="listx[propertyType]" class="form-select"><option value="entire_home">Entire home</option><option value="private_room">Private room</option><option value="shared_room">Shared room</option><option value="hotel_room">Hotel room</option></select></div>
+<div class="mb-3 col-md-2"><label class="form-label">Beds</label><input type="number" name="listx[beds]" class="form-control" value="1" min="0"></div>
+<div class="mb-3 col-md-3"><label class="form-label">Check-in time</label><input type="time" name="listx[checkInTime]" class="form-control" value="14:00"></div>
+<div class="mb-3 col-md-3"><label class="form-label">Check-out time</label><input type="time" name="listx[checkOutTime]" class="form-control" value="11:00"></div>
+</div>
+<div class="mb-3"><label class="form-label">House rules</label>
+<textarea name="listx[houseRules]" class="form-control" rows="2" placeholder="No smoking, quiet hours after 10 PM…"></textarea></div>
+<div class="row g-3">
+<div class="mb-3 col-md-3"><label class="form-label">Weekend multiplier</label><input type="number" step="0.05" name="listx[pricing][weekendMultiplier]" class="form-control" value="1"></div>
+<div class="mb-3 col-md-3"><label class="form-label">Weekly discount %</label><input type="number" name="listx[pricing][weeklyDiscountPct]" class="form-control" value="0"></div>
+<div class="mb-3 col-md-3"><label class="form-label">Monthly discount %</label><input type="number" name="listx[pricing][monthlyDiscountPct]" class="form-control" value="0"></div>
+<div class="mb-3 col-md-3"><label class="form-label">Min nights</label><input type="number" name="listx[pricing][minNights]" class="form-control" value="1"></div>
+</div>
 <div class="d-flex justify-content-between align-items-center">
                             <a href="/listings" class="btn btn-outline-secondary">Cancel</a>
                             <button type="submit" class="btn btn-primary">Update Listing</button>

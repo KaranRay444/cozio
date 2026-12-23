@@ -4,6 +4,15 @@
 <b>Role:</b> <%=currentUser.isAdmin?'admin':currentUser.role%> · <b>Status:</b> <%=currentUser.status||'active'%></p>
 <form method="post" action="/profile"><label class="form-label">Phone</label>
 <input name="phone" class="form-control mb-3" value="<%=currentUser.phone||''%>" placeholder="+91 …">
+<label class="form-label">About you</label>
+<textarea name="bio" class="form-control mb-3" rows="3" maxlength="500" placeholder="Tell hosts and guests a little about yourself"><%=currentUser.bio||''%></textarea>
+<label class="form-label">Languages</label>
+<input name="languages" class="form-control mb-3" value="<%=currentUser.languages||''%>" placeholder="Hindi, English">
+<hr><h5>Host payout details</h5>
+<label class="form-label">Payout UPI ID</label>
+<input name="upiId" class="form-control mb-3" value="<%=currentUser.payout?currentUser.payout.upiId||'':''%>" placeholder="yourname@upi">
+<label class="form-label">Account name</label>
+<input name="accountName" class="form-control mb-3" value="<%=currentUser.payout?currentUser.payout.accountName||'':''%>">
 <button class="btn btn-dark">Save profile</button></form>
 <% if(currentUser.role==='guest'&&!currentUser.isAdmin){%><hr><form method="post" action="/become-host">
 <button class="btn btn-outline-dark">Become a host</button></form><%}%>
