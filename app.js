@@ -25,10 +25,7 @@ const dbUrl = process.env.DB_URL;
 // Fail fast with a clear message if the DB connection string is missing.
 // (On Render this must be set under Dashboard -> Environment.)
 if (!dbUrl) {
-  console.error(
-    "FATAL: DB_URL environment variable is not set. Set it on Render to your MongoDB Atlas connection string."
-  );
-  process.exit(1);
+  console.error("FATAL: DB_URL environment variable is not set.");
 }
 
 app.use(express.urlencoded({ extended: true }));
@@ -69,18 +66,14 @@ passport.use(new localStrategy(User.authenticate()));
 passport.serializeUser(User.serializeUser());
 passport.deserializeUser(User.deserializeUser());
 
-Main()
-  .then(() => {
-    console.log("connected");
-  })
-  .catch((err) => {
-    console.error("FATAL: Could not connect to MongoDB:", err.message);
-    process.exit(1);
-  });
-
-async function Main() {
-  await mongoose.connect(dbUrl);
+// Cached connection for serverless (Vercel) reuse across invocations.
+let mongoPromise = global.__cozioMongo;
+if (!mongoPromise && dbUrl) {
+  mongoPromise = mongoose.connect(dbUrl).then(() => console.log("connected"));
+  global.__cozioMongo = mongoPromise;
 }
+if (mongoPromise) mongoPromise.catch((err)=>console.error("MongoDB connect error:", err.message));
+app.use(async (req,res,next)=>{ try{ if(mongoPromise) await mongoPromise; next(); }catch(err){ next(err); } });
 
 app.use((req, res, next) => {
   res.locals.success = req.flash("success");
@@ -114,7 +107,8 @@ app.use((err, req, res, next) => {
 });
 
 // Render assigns the port via process.env.PORT - never hardcode it.
-const PORT = process.env.PORT || 8080;
-app.listen(PORT, () => {
-  console.log(`listening at port ${PORT}`);
-});
+if (require.main === module) {
+  const PORT = process.env.PORT || 8080;
+  app.listen(PORT, () => console.log(`listening at port ${PORT}`));
+}
+module.exports = app;
