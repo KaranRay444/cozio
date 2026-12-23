@@ -62,3 +62,18 @@ module.exports.validateReview = (req, res, next) => {
     next();
   }
 };
+
+module.exports.isAdmin = (req, res, next) => {
+  if (!req.user || !req.user.isAdmin) { req.flash("error", "Admin access only."); return res.redirect("/listings"); }
+  next();
+};
+module.exports.requireRole = (...roles) => (req, res, next) => {
+  if (!req.user) return res.redirect("/login");
+  if (req.user.isAdmin || roles.includes(req.user.role)) return next();
+  req.flash("error", "You do not have permission to do that!");
+  return res.redirect("/listings");
+};
+module.exports.notSuspended = (req, res, next) => {
+  if (req.user && req.user.status === "suspended") { req.flash("error", "Your account is suspended. Contact support."); return res.redirect("/listings"); }
+  next();
+};

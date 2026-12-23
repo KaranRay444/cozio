@@ -24,12 +24,19 @@
                     <a class="nav-item nav-link" href="/listings">Explore</a>
                 </div>
                 <a class="nav-item nav-link" href="/listings/new">List On Cozio</a>
+                <% if (currentUser) { %>
+                    <a class="nav-item nav-link" href="/bookings">My Trips</a>
+                    <a class="nav-item nav-link" href="/wishlist">Wishlist</a>
+                    <a class="nav-item nav-link" href="/host">Host</a>
+                    <a class="nav-item nav-link" href="/notifications">Alerts<% if (unreadCount) { %> <span class="badge bg-danger"><%= unreadCount %></span><% } %></a>
+                    <% if (currentUser.isAdmin) { %><a class="nav-item nav-link" href="/admin">Admin</a><% } %>
+                <% } %>
                 <% if (!currentUser) { %>
                     <a class="nav-link" href="/signup"><b>Sign Up</b></a>
                     <a class="nav-link" href="/login"><b>Log In</b></a>
                     <% } %>
                         <% if (currentUser) { %>
-                            <a class="nav-link" href="/logout">Log Out</a>
+                            <a class="nav-link" href="/logout">Log Out (<%= currentUser.username %> · <%= currentUser.isAdmin ? "admin" : currentUser.role %>)</a>
                             <% } %>
             </div>
         </div>

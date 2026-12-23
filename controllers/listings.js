@@ -2,24 +2,21 @@ const list = require("../models/listing");
 
 // INDEX ROUTE
 module.exports.index = async (req, res) => {
-  const { search, category } = req.query;
+  const { search, category, maxPrice, guests, sort } = req.query;
   let listx;
   try {
-    if (search) {
-      // Search
-      listx = await list.find({
-        $or: [
-          { title: { $regex: search, $options: "i" } },
-          { location: { $regex: search, $options: "i" } },
-          { country: { $regex: search, $options: "i" } },
-          { category: { $regex: search, $options: "i" } },
-        ],
-      });
-    } else if (category) {
-      listx = await list.find({ category: category });
-    } else {
-      listx = await list.find({});
-    }
+    const q = { status: { $ne: "paused" } };
+    if (search) q.$or = [
+      { title: { $regex: search, $options: "i" } },
+      { location: { $regex: search, $options: "i" } },
+      { country: { $regex: search, $options: "i" } },
+      { category: { $regex: search, $options: "i" } },
+    ];
+    if (category) q.category = category;
+    if (maxPrice) q.price = { $lte: Number(maxPrice) };
+    if (guests) q.maxGuests = { $gte: Number(guests) };
+    const sortMap = { priceAsc: { price: 1 }, priceDesc: { price: -1 }, newest: { createdAt: -1 } };
+    listx = await list.find(q).sort(sortMap[sort] || {});
     res.render("./listing/index.ejs", { listx });
   } catch (err) {
     console.log(err);
@@ -68,7 +65,10 @@ module.exports.createListing = async (req, res, next) => {
 
     let urlPath = req.file.path;
     let filename = req.file.filename;
-    const newList = new list(req.body.listx);
+    const body = { ...req.body.listx };
+    if (typeof body.amenities === 'string') body.amenities = body.amenities.split(',').map(x=>x.trim()).filter(Boolean);
+    body.instantBook = body.instantBook !== 'false';
+    const newList = new list(body);
     newList.owner = req.user._id;
     newList.img = { url: urlPath, filename };
     if (
@@ -87,6 +87,7 @@ module.exports.createListing = async (req, res, next) => {
       return res.redirect("/listings/new");
     }
     let savedListing = await newList.save();
+    if (req.user.role === 'guest') { req.user.role = 'host'; await req.user.save(); }
     console.log(savedListing);
 
     req.flash("success", "New listing created!");
@@ -112,7 +113,9 @@ module.exports.renderEditForm = async (req, res) => {
 // UPDATE ROUTE
 module.exports.updateListing = async (req, res) => {
   let { id } = req.params;
-  const newlistx = req.body.listx;
+  const newlistx = { ...req.body.listx };
+  if (typeof newlistx.amenities === 'string') newlistx.amenities = newlistx.amenities.split(',').map(x=>x.trim()).filter(Boolean);
+  newlistx.instantBook = newlistx.instantBook !== 'false';
   const Listing = await list.findByIdAndUpdate(id, newlistx, {
     new: true,
   });

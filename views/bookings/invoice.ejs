@@ -1,0 +1,18 @@
+<% layout("/layouts/boilerplate.ejs") %>
+<div class="py-4 invoice"><div class="dash-card">
+<div class="d-flex justify-content-between flex-wrap"><div><h2 class="fw-bold">COZIO</h2><p class="text-muted">Tax invoice</p></div>
+<div class="text-end"><p class="mb-1"><b><%=booking.invoiceNumber%></b></p><p class="text-muted"><%=booking.createdAt.toDateString()%></p></div></div><hr>
+<p><b>Guest:</b> <%=booking.guest.username%> (<%=booking.guest.email%>)<br><b>Host:</b> <%=booking.host.username%><br>
+<b>Stay:</b> <%=booking.listing.title%>, <%=booking.listing.location%><br>
+<b>Dates:</b> <%=booking.checkIn.toDateString()%> → <%=booking.checkOut.toDateString()%> · <%=booking.nights%> nights · <%=booking.guests%> guests<br>
+<b>Confirmation:</b> <%=booking.confirmationCode%> · <b>Status:</b> <%=booking.status%> / <%=booking.paymentStatus%></p>
+<table class="table"><tbody>
+<tr><td>₹<%=booking.pricePerNight.toLocaleString('en-IN')%> × <%=booking.nights%> nights</td><td class="text-end">₹<%=booking.subtotal.toLocaleString('en-IN')%></td></tr>
+<tr><td>Cleaning fee</td><td class="text-end">₹<%=booking.cleaningFee.toLocaleString('en-IN')%></td></tr>
+<tr><td>Service fee</td><td class="text-end">₹<%=booking.serviceFee.toLocaleString('en-IN')%></td></tr>
+<tr><td>GST</td><td class="text-end">₹<%=booking.taxes.toLocaleString('en-IN')%></td></tr>
+<tr class="fw-bold"><td>Total</td><td class="text-end">₹<%=booking.total.toLocaleString('en-IN')%></td></tr>
+<% if(booking.refundAmount){%><tr><td>Refund</td><td class="text-end">− ₹<%=booking.refundAmount.toLocaleString('en-IN')%></td></tr><%}%>
+</tbody></table>
+<button class="btn btn-dark d-print-none" onclick="window.print()">Print / Save PDF</button>
+</div></div>

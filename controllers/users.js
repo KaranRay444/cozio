@@ -6,8 +6,8 @@ module.exports.renderSignupForm = (req, res) => {
 
 module.exports.signup = async (req, res, next) => {
   try {
-    const { username, email, password } = req.body;
-    const user = new User({ username, email });
+    const { username, email, password, role } = req.body;
+    const user = new User({ username, email, role: role === 'host' ? 'host' : 'guest' });
     const registeredUser = await User.register(user, password);
 
     // Automatically login after signup

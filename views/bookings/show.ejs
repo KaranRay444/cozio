@@ -1,0 +1,44 @@
+<% layout("/layouts/boilerplate.ejs") %>
+<div class="py-4"><div class="row g-4">
+<div class="col-lg-7"><span class="status-pill status-<%=booking.status%>"><%=booking.status%></span>
+<h1 class="fw-bold mt-2"><%=booking.listing.title%></h1>
+<p class="text-muted"><i class="fa-solid fa-location-dot"></i> <%=booking.listing.location%> · Hosted by <%=booking.host.username%></p>
+<img src="<%=booking.listing.img.url%>" class="img-fluid rounded-4 w-100 mb-4" style="height:320px;object-fit:cover" alt="">
+<div class="dash-card"><h4>Trip details</h4><div class="row">
+<div class="col-6"><small class="text-muted">Check-in</small><p><b><%=booking.checkIn.toDateString()%></b></p></div>
+<div class="col-6"><small class="text-muted">Check-out</small><p><b><%=booking.checkOut.toDateString()%></b></p></div>
+<div class="col-6"><small class="text-muted">Guests</small><p><b><%=booking.guests%></b></p></div>
+<div class="col-6"><small class="text-muted">Confirmation</small><p><b><%=booking.confirmationCode%></b></p></div></div>
+<% if(booking.specialRequests){%><p class="mb-0"><small class="text-muted">Special requests</small><br><%=booking.specialRequests%></p><%}%></div></div>
+<div class="col-lg-5"><div class="booking-card sticky-top">
+<h4>Price details</h4>
+<div class="price-row"><span>₹<%=booking.pricePerNight.toLocaleString('en-IN')%> × <%=booking.nights%> nights</span><span>₹<%=booking.subtotal.toLocaleString('en-IN')%></span></div>
+<div class="price-row"><span>Cleaning fee</span><span>₹<%=booking.cleaningFee.toLocaleString('en-IN')%></span></div>
+<div class="price-row"><span>Service fee</span><span>₹<%=booking.serviceFee.toLocaleString('en-IN')%></span></div>
+<div class="price-row"><span>Taxes (GST)</span><span>₹<%=booking.taxes.toLocaleString('en-IN')%></span></div>
+<hr><div class="price-row total"><span>Total</span><span>₹<%=booking.total.toLocaleString('en-IN')%></span></div>
+<p class="small text-muted">Payment: <b><%=booking.paymentStatus%></b><% if(booking.refundAmount){%> · Refund ₹<%=booking.refundAmount.toLocaleString('en-IN')%><%}%></p>
+<% if(booking.paymentStatus!=='paid' && !['cancelled','rejected'].includes(booking.status)){%>
+<button id="payBtn" class="btn btn-dark w-100 py-2">Pay ₹<%=booking.total.toLocaleString('en-IN')%></button>
+<p class="small text-muted text-center mt-2"><%= razorpayKey ? 'Secure payment by Razorpay' : 'Test checkout — no real money will be charged' %></p>
+<% if(upiLink){%><div class="text-center mt-3"><p class="small mb-1">Or pay by UPI</p><img alt="UPI QR" width="160" src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=<%=encodeURIComponent(upiLink)%>"></div><%}%>
+<%}%>
+<a class="btn btn-outline-dark w-100 mt-2" href="/bookings/<%=booking._id%>/invoice">View invoice</a>
+<% if(!['cancelled','completed','rejected'].includes(booking.status)){%>
+<form method="post" action="/bookings/<%=booking._id%>/cancel" onsubmit="return confirm('Cancel this booking? Refund depends on the cancellation policy.')">
+<button class="btn btn-outline-danger w-100 mt-2">Cancel booking</button></form><%}%>
+<p class="small text-muted mt-3 mb-0">Cancellation policy: <b><%=booking.cancellationPolicy%></b></p>
+</div></div></div></div>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+const btn=document.getElementById('payBtn');
+if(btn)btn.onclick=async()=>{btn.disabled=true;btn.textContent='Processing…';
+ const r=await fetch('/bookings/<%=booking._id%>/order',{method:'POST'});const d=await r.json();
+ if(d.testMode){const v=await fetch('/bookings/<%=booking._id%>/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({test:true})});
+  const out=await v.json();if(out.ok)location.reload();else{alert(out.error);btn.disabled=false}return}
+ if(!d.orderId){alert(d.error||'Payment failed');btn.disabled=false;return}
+ new Razorpay({key:d.key,amount:d.amount,currency:'INR',name:'Cozio',order_id:d.orderId,
+  handler:async(resp)=>{const v=await fetch('/bookings/<%=booking._id%>/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(resp)});
+   const out=await v.json();if(out.ok)location.reload();else alert(out.error)},
+  modal:{ondismiss:()=>btn.disabled=false}}).open()};
+</script>

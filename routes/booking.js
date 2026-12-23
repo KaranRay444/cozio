@@ -1,0 +1,12 @@
+const express=require('express');const router=express.Router();
+const wrapAsync=require('../utils/wrapAsync');const {isLoggedIn,notSuspended}=require('../middlewares');
+const c=require('../controllers/bookings');
+router.use(isLoggedIn,notSuspended);
+router.get('/',wrapAsync(c.myTrips));
+router.post('/listings/:id',wrapAsync(c.create));
+router.get('/:id',wrapAsync(c.show));
+router.get('/:id/invoice',wrapAsync(c.invoice));
+router.post('/:id/cancel',wrapAsync(c.cancel));
+router.post('/:id/order',wrapAsync(c.createOrder));
+router.post('/:id/verify',wrapAsync(c.verifyPayment));
+module.exports=router;

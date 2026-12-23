@@ -1,0 +1,9 @@
+<div class="table-responsive dash-card p-0"><table class="table align-middle mb-0"><thead><tr><th>Guest</th><th>Listing</th><th>Dates</th><th>Total</th><th>Payout</th><th>Status</th><th></th></tr></thead><tbody>
+<% for(let b of bookings){%><tr><td><%=b.guest.username%></td><td><%=b.listing.title%></td>
+<td class="small"><%=b.checkIn.toDateString()%><br>→ <%=b.checkOut.toDateString()%></td>
+<td>₹<%=b.total.toLocaleString('en-IN')%><br><small class="text-muted"><%=b.paymentStatus%></small></td>
+<td>₹<%=b.hostPayout.toLocaleString('en-IN')%></td><td><span class="status-pill status-<%=b.status%>"><%=b.status%></span></td>
+<td class="text-nowrap"><% if(b.status==='pending'){%><form class="d-inline" method="post" action="/host/bookings/<%=b._id%>/approve"><button class="btn btn-sm btn-dark">Approve</button></form>
+<form class="d-inline" method="post" action="/host/bookings/<%=b._id%>/reject"><button class="btn btn-sm btn-outline-danger">Decline</button></form><%}%>
+<a class="btn btn-sm btn-outline-secondary" href="/bookings/<%=b._id%>">View</a></td></tr><%}%>
+<% if(!bookings.length){%><tr><td colspan="7" class="text-center text-muted py-4">No bookings yet.</td></tr><%}%></tbody></table></div>

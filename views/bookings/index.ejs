@@ -1,0 +1,11 @@
+<% layout("/layouts/boilerplate.ejs") %>
+<div class="py-4"><h1 class="fw-bold mb-1">My trips</h1><p class="text-muted">Your bookings, payments and invoices in one place.</p>
+<% if(!bookings.length){%><div class="empty-state"><i class="fa-solid fa-suitcase-rolling"></i><h4>No trips yet</h4><p>Find a place you love and book your first stay.</p><a class="btn btn-dark" href="/listings">Explore stays</a></div><%}%>
+<div class="row g-3"><% for(let b of bookings){%>
+<div class="col-md-6"><a class="text-decoration-none text-dark" href="/bookings/<%=b._id%>"><div class="dash-card h-100 d-flex gap-3">
+<img src="<%=b.listing.img.url%>" class="trip-thumb" alt=""><div>
+<span class="status-pill status-<%=b.status%>"><%=b.status%></span>
+<h5 class="mt-2 mb-1"><%=b.listing.title%></h5>
+<p class="small text-muted mb-1"><%=b.checkIn.toDateString()%> → <%=b.checkOut.toDateString()%> · <%=b.guests%> guests</p>
+<p class="mb-0"><b>₹<%=b.total.toLocaleString('en-IN')%></b> · <%=b.paymentStatus%> · <%=b.confirmationCode%></p>
+</div></div></a></div><%}%></div></div>

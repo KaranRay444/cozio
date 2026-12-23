@@ -1,0 +1,15 @@
+const express=require('express');const router=express.Router();
+const wrapAsync=require('../utils/wrapAsync');const {isLoggedIn,isAdmin,notSuspended}=require('../middlewares');
+const c=require('../controllers/dashboard');
+router.get('/host',isLoggedIn,notSuspended,wrapAsync(c.hostDashboard));
+router.get('/host/bookings',isLoggedIn,notSuspended,wrapAsync(c.hostBookings));
+router.post('/host/bookings/:id/:action',isLoggedIn,notSuspended,wrapAsync(c.hostDecision));
+router.post('/become-host',isLoggedIn,notSuspended,wrapAsync(c.becomeHost));
+router.get('/admin',isLoggedIn,isAdmin,wrapAsync(c.adminDashboard));
+router.post('/admin/users/:id',isLoggedIn,isAdmin,wrapAsync(c.adminUser));
+router.post('/admin/listings/:id',isLoggedIn,isAdmin,wrapAsync(c.adminListing));
+router.post('/admin/bookings/:id/payout',isLoggedIn,isAdmin,wrapAsync(c.adminPayout));
+router.get('/notifications',isLoggedIn,wrapAsync(c.notifications));
+router.get('/wishlist',isLoggedIn,wrapAsync(c.wishlist));
+router.post('/wishlist/:id',isLoggedIn,wrapAsync(c.toggleWishlist));
+module.exports=router;

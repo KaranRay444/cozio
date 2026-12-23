@@ -17,6 +17,15 @@ const listSchema = new Schema({
     required: true,
   },
   location: String,
+  country: String,
+  maxGuests: { type: Number, default: 4, min: 1 },
+  bedrooms: { type: Number, default: 1, min: 0 },
+  bathrooms: { type: Number, default: 1, min: 0 },
+  amenities: [{ type: String }],
+  cleaningFee: { type: Number, default: 0, min: 0 },
+  cancellationPolicy: { type: String, enum: ["flexible", "moderate", "strict"], default: "moderate" },
+  instantBook: { type: Boolean, default: true },
+  status: { type: String, enum: ["published", "paused"], default: "published", index: true },
   geometry: {
     type: {
       type: String,
@@ -55,7 +64,7 @@ const listSchema = new Schema({
     type: Schema.Types.ObjectId,
     ref: "User",
   },
-});
+}, { timestamps: true });
 
 listSchema.post("findOneAndDelete", async (list) => {
   if (list) {

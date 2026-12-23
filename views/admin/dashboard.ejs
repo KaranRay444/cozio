@@ -1,0 +1,32 @@
+<% layout("/layouts/boilerplate.ejs") %>
+<div class="py-4"><h1 class="fw-bold mb-1">Admin</h1><p class="text-muted">Users, listings, bookings, revenue and payouts.</p>
+<div class="row g-3 my-2"><% [['Users',stats.users],['Hosts',stats.hosts],['Listings',stats.listings],['Bookings',stats.bookings],
+['Gross revenue','₹'+stats.revenue.toLocaleString('en-IN')],['Platform fees','₹'+stats.platformFees.toLocaleString('en-IN')],
+['Payouts due','₹'+stats.payoutsDue.toLocaleString('en-IN')]].forEach(([k,v])=>{%>
+<div class="col-6 col-md"><div class="stat-card"><small><%=k%></small><h3><%=v%></h3></div></div><%})%></div>
+
+<h4 class="mt-4">Bookings & payouts</h4><div class="table-responsive dash-card p-0"><table class="table align-middle mb-0">
+<thead><tr><th>Code</th><th>Guest → Host</th><th>Listing</th><th>Total</th><th>Payout</th><th>Status</th><th></th></tr></thead><tbody>
+<% for(let b of bookings){%><tr><td class="small"><%=b.confirmationCode%></td><td><%=b.guest.username%> → <%=b.host.username%></td>
+<td><%=b.listing.title%></td><td>₹<%=b.total.toLocaleString('en-IN')%></td><td>₹<%=b.hostPayout.toLocaleString('en-IN')%> <small class="text-muted"><%=b.payoutStatus%></small></td>
+<td><span class="status-pill status-<%=b.status%>"><%=b.status%></span><br><small><%=b.paymentStatus%></small></td>
+<td><% if(b.paymentStatus==='paid'&&b.payoutStatus==='pending'&&b.status!=='cancelled'){%>
+<form method="post" action="/admin/bookings/<%=b._id%>/payout"><button class="btn btn-sm btn-dark">Mark payout paid</button></form><%}%></td></tr><%}%>
+</tbody></table></div>
+
+<h4 class="mt-4">Users & roles</h4><div class="table-responsive dash-card p-0"><table class="table align-middle mb-0">
+<thead><tr><th>User</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>
+<% for(let u of users){%><tr><form method="post" action="/admin/users/<%=u._id%>"><td><b><%=u.username%></b></td><td><%=u.email%></td>
+<td><select name="role" class="form-select form-select-sm"><% ['guest','host','admin'].forEach(r=>{%><option <%=u.role===r?'selected':''%>><%=r%></option><%})%></select></td>
+<td><select name="status" class="form-select form-select-sm"><% ['active','suspended'].forEach(r=>{%><option <%=u.status===r?'selected':''%>><%=r%></option><%})%></select></td>
+<td><button class="btn btn-sm btn-dark">Save</button></td></form></tr><%}%>
+</tbody></table></div>
+
+<h4 class="mt-4">Listings</h4><div class="table-responsive dash-card p-0"><table class="table align-middle mb-0">
+<thead><tr><th>Listing</th><th>Host</th><th>Price</th><th>Status</th><th></th></tr></thead><tbody>
+<% for(let l of listings){%><tr><form method="post" action="/admin/listings/<%=l._id%>">
+<td><a href="/listings/<%=l._id%>"><%=l.title%></a><br><small class="text-muted"><%=l.location%></small></td>
+<td><%=l.owner?l.owner.username:'—'%></td><td>₹<%=l.price.toLocaleString('en-IN')%></td>
+<td><select name="status" class="form-select form-select-sm"><% ['published','paused'].forEach(r=>{%><option <%=(l.status||'published')===r?'selected':''%>><%=r%></option><%})%></select></td>
+<td><button class="btn btn-sm btn-dark">Save</button></td></form></tr><%}%>
+</tbody></table></div></div>

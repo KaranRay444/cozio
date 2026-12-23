@@ -19,6 +19,10 @@ const User = require("./models/user");
 const listingsRoutes = require("./routes/listing");
 const reviewsRoutes = require("./routes/review");
 const UserRoutes = require("./routes/user");
+const bookingRoutes = require("./routes/booking");
+const dashboardRoutes = require("./routes/dashboard");
+const apiRoutes = require("./routes/api");
+const Notification = require("./models/notification");
 
 const dbUrl = process.env.DB_URL;
 
@@ -29,8 +33,10 @@ if (!dbUrl) {
 }
 
 app.use(express.urlencoded({ extended: true }));
+app.use(express.json());
 app.use(methodOverride("_method"));
 app.use(express.static(path.join(__dirname, "public")));
+app.use((req,res,next)=>{res.setHeader("X-Content-Type-Options","nosniff");res.setHeader("X-Frame-Options","SAMEORIGIN");res.setHeader("Referrer-Policy","strict-origin-when-cross-origin");next();});
 app.engine("ejs", ejsMate);
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
@@ -75,7 +81,9 @@ if (!mongoPromise && dbUrl) {
 if (mongoPromise) mongoPromise.catch((err)=>console.error("MongoDB connect error:", err.message));
 app.use(async (req,res,next)=>{ try{ if(mongoPromise) await mongoPromise; next(); }catch(err){ next(err); } });
 
-app.use((req, res, next) => {
+app.use(async (req, res, next) => {
+  res.locals.unreadCount = 0;
+  if (req.user) { try { res.locals.unreadCount = await Notification.countDocuments({ user: req.user._id, read: false }); } catch(e) {} }
   res.locals.success = req.flash("success");
   res.locals.error = req.flash("error");
   res.locals.currentUser = req.user;
@@ -91,6 +99,9 @@ app.get("/", (req, res) => {
   res.render("home.ejs");
 });
 
+app.use("/api/v1", apiRoutes);
+app.use("/bookings", bookingRoutes);
+app.use("/", dashboardRoutes);
 app.use("/listings", listingsRoutes);
 app.use("/listings/:id/reviews", reviewsRoutes);
 app.use("/", UserRoutes);

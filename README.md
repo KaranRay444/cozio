@@ -106,3 +106,17 @@ Contributions are welcome! Feel free to fork this repository and submit a pull r
 **Karan Rajbhar**
 
 * GitHub: [KaranRay444](https://github.com/KaranRay444)
+
+## Booking platform features
+- Roles: guest, host, admin (`ADMIN_EMAILS` env, comma separated, grants admin).
+- Booking flow with date availability, overlap protection, 30-minute payment hold,
+  instant book or request-to-book, host approve/decline, cancellation policies and refunds.
+- Billing: price breakdown (nightly, cleaning, service fee, GST), printable invoice,
+  host payout ledger (3% host fee) and admin payout marking.
+- Payments: Razorpay Checkout when `RAZORPAY_KEY_ID` + `RAZORPAY_KEY_SECRET` are set
+  (test keys work for test mode); otherwise a built-in test checkout with no real charge.
+  Optional UPI QR when `UPI_ID` is set.
+- Dashboards: guest trips, wishlist, notifications, host dashboard, admin dashboard.
+- JSON API: `GET /api/v1/listings`, `/api/v1/listings/:id/availability`, `/api/v1/listings/:id/quote`.
+- Optional email confirmations via Resend when `RESEND_API_KEY` is set.
+- Tests: `npm test`.

@@ -35,7 +35,41 @@
                     </div>
                 </div>
 
-                <% if (currentUser && currentUser.equals(listx.owner._id)) { %>
+                
+                <div class="row g-4 mb-4"><div class="col-md-7">
+                  <p><i class="fa-solid fa-user-group"></i> <%= listx.maxGuests||4 %> guests · <%= listx.bedrooms||1 %> bedrooms · <%= listx.bathrooms||1 %> bathrooms</p>
+                  <% if(listx.amenities && listx.amenities.length){%><div><% listx.amenities.forEach(a=>{%><span class="amenity-chip"><%=a%></span><%})%></div><%}%>
+                  <p class="text-muted small mt-2">Cancellation: <b><%=listx.cancellationPolicy||'moderate'%></b> · <%=listx.instantBook===false?'Host approval required':'Instant book'%></p>
+                  <% if(currentUser){%><form method="post" action="/wishlist/<%=listx._id%>"><button class="btn btn-outline-dark btn-sm"><i class="fa-regular fa-heart"></i> Save to wishlist</button></form><%}%>
+                </div><div class="col-md-5"><div class="booking-card">
+                  <h4>₹<%=listx.price.toLocaleString('en-IN')%> <small class="text-muted">/ night</small></h4>
+                  <% if(currentUser && !currentUser.equals(listx.owner._id)){%>
+                  <form method="post" action="/bookings/listings/<%=listx._id%>">
+                    <div class="row g-2"><div class="col-6"><label class="form-label small">Check-in</label>
+                    <input type="date" name="checkIn" id="checkIn" class="form-control" required></div>
+                    <div class="col-6"><label class="form-label small">Check-out</label>
+                    <input type="date" name="checkOut" id="checkOut" class="form-control" required></div></div>
+                    <label class="form-label small mt-2">Guests</label>
+                    <select name="guests" class="form-select"><% for(let i=1;i<=(listx.maxGuests||4);i++){%><option><%=i%></option><%}%></select>
+                    <label class="form-label small mt-2">Special requests</label>
+                    <textarea name="specialRequests" class="form-control" rows="2" placeholder="Early check-in, extra bed…"></textarea>
+                    <div id="quoteBox" class="mt-3 small text-muted">Select dates to see total price.</div>
+                    <button class="btn btn-dark w-100 py-2 mt-3"><%=listx.instantBook===false?'Request to book':'Reserve'%></button>
+                    <p class="small text-muted text-center mt-2 mb-0">You will not be charged yet.</p>
+                  </form>
+                  <%} else if(!currentUser){%><a href="/login" class="btn btn-dark w-100">Log in to book</a>
+                  <%} else {%><p class="text-muted mb-0">This is your listing. Manage bookings in the <a href="/host">host dashboard</a>.</p><%}%>
+                </div></div></div>
+                <script>
+                (function(){const ci=document.getElementById('checkIn'),co=document.getElementById('checkOut'),box=document.getElementById('quoteBox');
+                if(!ci)return;const today=new Date().toISOString().slice(0,10);ci.min=today;co.min=today;
+                async function update(){if(!ci.value||!co.value)return;co.min=ci.value;
+                 const r=await fetch('/api/v1/listings/<%=listx._id%>/quote?checkIn='+ci.value+'&checkOut='+co.value);const d=await r.json();
+                 if(d.data){const q=d.data;box.innerHTML='₹'+q.pricePerNight.toLocaleString('en-IN')+' × '+q.nights+' nights + fees & taxes<br><b class="text-dark">Total ₹'+q.total.toLocaleString('en-IN')+'</b>'}
+                 else box.textContent=d.error||'Select valid dates.'}
+                ci.onchange=update;co.onchange=update;})();
+                </script>
+<% if (currentUser && currentUser.equals(listx.owner._id)) { %>
                     <div class="d-flex gap-3 mb-5">
                         <form action="/listings/<%= listx._id %>/edit" method="get">
                             <button class="btn btn-dark">Edit Listing</button>

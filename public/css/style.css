@@ -374,3 +374,23 @@ body {
     transform: translateY(-2px);
     box-shadow: 0 4px 10px rgba(254, 66, 77, 0.3);
 }
+
+/* Booking, dashboards, modern components (same Cozio navy/teal theme) */
+:root{--cozio-navy:#1a3b5d;--cozio-teal:#50a3a2}
+.dash-card{background:#fff;border:1px solid #e8edf2;border-radius:1rem;padding:1.25rem;box-shadow:0 6px 24px rgba(26,59,93,.06)}
+.stat-card{background:linear-gradient(135deg,var(--cozio-navy),#24507c);color:#fff;border-radius:1rem;padding:1rem;height:100%}
+.stat-card small{opacity:.8}.stat-card h3{margin:.25rem 0 0;font-weight:800}
+.booking-card{background:#fff;border:1px solid #e8edf2;border-radius:1.25rem;padding:1.5rem;box-shadow:0 16px 40px rgba(26,59,93,.12);top:6rem}
+.price-row{display:flex;justify-content:space-between;gap:1rem;padding:.35rem 0;color:#444}
+.price-row.total{font-weight:800;color:var(--cozio-navy);font-size:1.1rem}
+.status-pill{display:inline-block;padding:.2rem .65rem;border-radius:999px;font-size:.78rem;font-weight:700;text-transform:capitalize;background:#eef2f6;color:var(--cozio-navy)}
+.status-confirmed,.status-completed{background:#e2f4ec;color:#14714a}.status-pending{background:#fff3d6;color:#8a6100}
+.status-cancelled,.status-rejected{background:#fde8e8;color:#a11}
+.trip-thumb{width:150px;height:110px;object-fit:cover;border-radius:.9rem;flex-shrink:0}
+.empty-state{background:#fff;border:1px dashed #cfd9e3;border-radius:1.25rem;padding:3rem 1.5rem;text-align:center;color:#5b6b7c}
+.empty-state i{font-size:2.2rem;color:var(--cozio-teal);margin-bottom:1rem}
+.amenity-chip{display:inline-block;background:#eef6f6;color:var(--cozio-navy);border-radius:999px;padding:.35rem .8rem;margin:0 .35rem .5rem 0;font-size:.9rem}
+.listing-card{transition:transform .25s,box-shadow .25s}.listing-card:hover{transform:translateY(-4px)}
+.form-control,.form-select{border-radius:.75rem}.form-control:focus,.form-select:focus{border-color:var(--cozio-teal);box-shadow:0 0 0 .2rem rgba(80,163,162,.18)}
+@media(max-width:768px){.trip-thumb{width:100px;height:90px}.booking-card{position:static}.dash-card{padding:1rem}}
+@media print{.navbar,footer{display:none!important}}
