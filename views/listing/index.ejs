@@ -79,6 +79,15 @@
         </div>
     </div>
 </div>
+
+<form class="dash-card d-flex flex-wrap gap-2 align-items-end mb-3" method="get" action="/listings">
+ <div class="flex-grow-1"><label class="form-label small">Search</label><input name="search" class="form-control" placeholder="City or stay name"></div>
+ <div><label class="form-label small">Max price / night</label><input name="maxPrice" type="number" min="0" class="form-control" placeholder="5000"></div>
+ <div><label class="form-label small">Guests</label><input name="guests" type="number" min="1" class="form-control" style="width:90px"></div>
+ <div><label class="form-label small">Sort</label><select name="sort" class="form-select"><option value="">Recommended</option><option value="priceAsc">Price: low to high</option><option value="priceDesc">Price: high to low</option><option value="newest">Newest</option></select></div>
+ <button class="btn btn-dark">Filter</button><a class="btn btn-outline-secondary" href="/listings">Reset</a>
+</form>
+<% if(!listx.length){%><div class="empty-state"><h4>No stays match</h4><p>Try a different city, price or guest count.</p></div><%}%>
 <div class="row row-cols-xxl-5 row-cols-lg-4 row-cols-md-3 row-cols-sm-2 row-cols-1 mt-3">
     <% for (let list of listx) { %>
         <a href="/listings/<%= list._id %>" class="listing-link">

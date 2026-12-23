@@ -12,4 +12,6 @@ router.post('/admin/bookings/:id/payout',isLoggedIn,isAdmin,wrapAsync(c.adminPay
 router.get('/notifications',isLoggedIn,wrapAsync(c.notifications));
 router.get('/wishlist',isLoggedIn,wrapAsync(c.wishlist));
 router.post('/wishlist/:id',isLoggedIn,wrapAsync(c.toggleWishlist));
+router.get('/profile',isLoggedIn,c.profile);
+router.post('/profile',isLoggedIn,wrapAsync(c.updateProfile));
 module.exports=router;

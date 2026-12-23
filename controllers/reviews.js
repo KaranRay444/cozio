@@ -1,9 +1,12 @@
 const list = require("../models/listing");
 const Review = require("../models/reviews");
+const Booking = require("../models/booking");
 
 // CREATE REVIEW
 module.exports.createReview = async (req, res) => {
   const listx = await list.findById(req.params.id);
+  const stayed = await Booking.findOne({ listing: listx._id, guest: req.user._id, status: { $in: ['confirmed','completed'] }, checkOut: { $lte: new Date() } });
+  if (!stayed && !req.user.isAdmin) { req.flash('error', 'You can review after completing a stay here.'); return res.redirect(`/listings/${listx._id}`); }
   const newReview = new Review(req.body.review);
   newReview.author = req.user._id;
 

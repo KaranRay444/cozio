@@ -1,0 +1,12 @@
+<% layout("/layouts/boilerplate.ejs") %>
+<div class="py-4"><h1 class="fw-bold">Profile</h1><div class="dash-card" style="max-width:640px">
+<p><b>Username:</b> <%=currentUser.username%><br><b>Email:</b> <%=currentUser.email%><br>
+<b>Role:</b> <%=currentUser.isAdmin?'admin':currentUser.role%> · <b>Status:</b> <%=currentUser.status||'active'%></p>
+<form method="post" action="/profile"><label class="form-label">Phone</label>
+<input name="phone" class="form-control mb-3" value="<%=currentUser.phone||''%>" placeholder="+91 …">
+<button class="btn btn-dark">Save profile</button></form>
+<% if(currentUser.role==='guest'&&!currentUser.isAdmin){%><hr><form method="post" action="/become-host">
+<button class="btn btn-outline-dark">Become a host</button></form><%}%>
+<div class="mt-3 d-flex gap-2 flex-wrap"><a class="btn btn-outline-secondary" href="/bookings">My trips</a>
+<a class="btn btn-outline-secondary" href="/host">Host dashboard</a><a class="btn btn-outline-secondary" href="/wishlist">Wishlist</a></div>
+</div></div>

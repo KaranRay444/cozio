@@ -70,3 +70,6 @@ module.exports.toggleWishlist=async(req,res)=>{
  req.flash('success',has?'Removed from wishlist.':'Saved to wishlist.');
  res.redirect(req.get('referer')||'/listings');
 };
+
+module.exports.profile=(req,res)=>res.render('account/profile.ejs');
+module.exports.updateProfile=async(req,res)=>{req.user.phone=req.body.phone||'';await req.user.save();req.flash('success','Profile updated.');res.redirect('/profile')};
