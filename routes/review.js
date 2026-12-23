@@ -2,7 +2,7 @@ const express = require("express");
 // mergeParams is important because the ID is in the parent route
 const router = express.Router({ mergeParams: true });
 const wrapAsync = require("../utils/wrapAsync");
-const { validateReview, isLoggedIn, isReviewAuthor } = require("../middleware");
+const { validateReview, isLoggedIn, isReviewAuthor } = require("../middlewares");
 
 const reviewController = require("../controllers/reviews");
 
