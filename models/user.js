@@ -12,6 +12,18 @@ const userSchema = new Schema({
   identityVerified: { type: Boolean, default: false },
   hostSince: Date,
   payout: { upiId: String, accountName: String },
+  // Email OTP verification. Legacy accounts have emailVerified undefined
+  // and are treated as verified; new signups set it false until OTP passes.
+  emailVerified: { type: Boolean },
+  emailOtpHash: String,
+  emailOtpExpires: Date,
+  emailOtpAttempts: { type: Number, default: 0 },
+  emailOtpLastSentAt: Date,
+  emailOtpResends: [{ type: Date }],
+  resetOtpHash: String,
+  resetOtpExpires: Date,
+  resetOtpAttempts: { type: Number, default: 0 },
+  resetOtpLastSentAt: Date,
 }, { timestamps: true });
 userSchema.plugin(passportLocalMongoose.default);
 userSchema.virtual("isAdmin").get(function () {

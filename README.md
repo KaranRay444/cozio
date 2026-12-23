@@ -120,3 +120,19 @@ Contributions are welcome! Feel free to fork this repository and submit a pull r
 - JSON API: `GET /api/v1/listings`, `/api/v1/listings/:id/availability`, `/api/v1/listings/:id/quote`.
 - Optional email confirmations via Resend when `RESEND_API_KEY` is set.
 - Tests: `npm test`.
+
+## Email OTP verification
+Signup sends a 6-digit email OTP (10-minute expiry, hashed storage, 5 attempts,
+60-second resend cooldown, max 5 resends/hour). Unverified accounts cannot log
+in until verified. Password reset also uses an email OTP
+(`/forgot-password` -> `/reset-password`).
+
+A mail provider must be configured for real OTP delivery (free tiers work):
+- **Resend** (3,000 emails/month free): set `RESEND_API_KEY`, optional
+  `MAIL_FROM=Cozio <you@yourdomain>`.
+- **SMTP** (e.g. Brevo 300 emails/day free, or Gmail app password): set
+  `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USER`, `SMTP_PASS`, optional `MAIL_FROM`.
+
+Until one of these is set in the deployment env, signup still works and the
+account is auto-verified, so the live site never breaks; OTP enforcement
+starts automatically once a provider is configured.

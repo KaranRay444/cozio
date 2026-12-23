@@ -26,6 +26,20 @@ router
     userController.login
   );
 
+// EMAIL OTP VERIFICATION
+router.route("/verify-email")
+  .get(userController.renderVerifyForm)
+  .post(wrapAsync(userController.verifyEmail));
+router.post("/verify-email/resend", wrapAsync(userController.resendOtp));
+
+// PASSWORD RESET VIA EMAIL OTP
+router.route("/forgot-password")
+  .get(userController.renderForgotForm)
+  .post(wrapAsync(userController.forgotPassword));
+router.route("/reset-password")
+  .get(userController.renderResetForm)
+  .post(wrapAsync(userController.resetPassword));
+
 // LOGOUT ROUTE
 router.get("/logout", userController.logout);
 
