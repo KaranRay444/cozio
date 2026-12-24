@@ -1,5 +1,6 @@
 const User = require("../models/user");
 const { sendMail, mailConfigured } = require("../utils/mail");
+const { otpEmail } = require("../utils/mailTemplates");
 const {
   OTP_TTL_MS, MAX_ATTEMPTS, MAX_RESENDS_PER_HOUR,
   generateOtp, hashOtp, verifyOtpHash, isExpired, cooldownLeftMs,
@@ -12,12 +13,8 @@ async function issueEmailOtp(user) {
   user.emailOtpAttempts = 0;
   user.emailOtpLastSentAt = new Date();
   await user.save();
-  return sendMail({
-    to: user.email,
-    subject: "Your Cozio verification code",
-    text: `Welcome to Cozio!\n\nYour verification code is: ${code}\n\nIt expires in 10 minutes. If you did not sign up, ignore this email.`,
-    html: `<p>Welcome to Cozio!</p><p>Your verification code is:</p><h2 style="letter-spacing:4px">${code}</h2><p>It expires in 10 minutes. If you did not sign up, ignore this email.</p>`,
-  });
+  const mail = otpEmail({ code, purpose: "verify", expiryMinutes: OTP_TTL_MS / 60000 });
+  return sendMail({ to: user.email, ...mail });
 }
 
 module.exports.renderSignupForm = (req, res) => { res.render("users/signup"); };
@@ -49,7 +46,7 @@ module.exports.signup = async (req, res, next) => {
     req.session.pendingVerifyEmail = cleanEmail;
     req.flash(sent.delivered ? "success" : "error",
       sent.delivered ? "We sent a 6-digit verification code to your email."
-                     : "Account created, but the verification email could not be sent. Use Resend code below.");
+                     : "Account created, but the verification email could not be sent. Please check your email address and use Resend code below.");
     res.redirect("/verify-email");
   } catch (err) {
     req.flash("error", err.message);
@@ -104,7 +101,8 @@ module.exports.resendOtp = async (req, res) => {
     const sent = await issueEmailOtp(user);
     req.session.pendingVerifyEmail = email;
     req.flash(sent.delivered ? "success" : "error",
-      sent.delivered ? "A new verification code was sent to your email." : "Could not send email right now. Please try again shortly.");
+      sent.delivered ? "A new verification code was sent to your email."
+                     : "The verification email could not be sent. Please check your email address and try Resend code again in a minute.");
     res.redirect("/verify-email");
   } catch (err) { req.flash("error", err.message); res.redirect("/verify-email"); }
 };
@@ -138,24 +136,29 @@ module.exports.renderForgotForm = (req, res) => res.render("users/forgot");
 module.exports.forgotPassword = async (req, res) => {
   const email = String(req.body.email || "").trim().toLowerCase();
   req.session.resetEmail = email;
+  if (!mailConfigured()) {
+    req.flash("error", "Password reset email could not be sent right now. Please try again later.");
+    return res.redirect("/forgot-password");
+  }
   try {
     const user = await User.findOne({ email });
-    if (user && mailConfigured() && cooldownLeftMs(user.resetOtpLastSentAt) === 0) {
+    if (user && cooldownLeftMs(user.resetOtpLastSentAt) === 0) {
       const code = generateOtp();
       user.resetOtpHash = hashOtp(code, email);
       user.resetOtpExpires = new Date(Date.now() + OTP_TTL_MS);
       user.resetOtpAttempts = 0;
       user.resetOtpLastSentAt = new Date();
       await user.save();
-      await sendMail({
-        to: email,
-        subject: "Reset your Cozio password",
-        text: `Your Cozio password reset code is: ${code}\n\nIt expires in 10 minutes. If you did not request this, ignore this email.`,
-        html: `<p>Your Cozio password reset code is:</p><h2 style="letter-spacing:4px">${code}</h2><p>It expires in 10 minutes. If you did not request this, ignore this email.</p>`,
-      });
+      const mail = otpEmail({ code, purpose: "reset", expiryMinutes: OTP_TTL_MS / 60000 });
+      const sent = await sendMail({ to: email, ...mail });
+      if (!sent.delivered) {
+        // Never claim a code was sent when delivery failed.
+        req.flash("error", "The reset email could not be sent. Please check your email address and try again in a minute.");
+        return res.redirect("/forgot-password");
+      }
     }
   } catch (e) { console.error("forgot", e.message); }
-  req.flash("success", "If an account exists for that email, a reset code was sent.");
+  req.flash("success", "If an account exists for that email, a reset code is on its way.");
   res.redirect("/reset-password");
 };
 

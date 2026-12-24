@@ -1,11 +1,67 @@
 <% layout("/layouts/boilerplate.ejs") %>
-<div class="py-4"><h1 class="fw-bold mb-1">My trips</h1><p class="text-muted">Your bookings, payments and invoices in one place.</p>
-<% if(!bookings.length){%><div class="empty-state"><i class="fa-solid fa-suitcase-rolling"></i><h4>No trips yet</h4><p>Find a place you love and book your first stay.</p><a class="btn btn-dark" href="/listings">Explore stays</a></div><%}%>
-<div class="row g-3"><% for(let b of bookings){%>
-<div class="col-md-6"><a class="text-decoration-none text-dark" href="/bookings/<%=b._id%>"><div class="dash-card h-100 d-flex gap-3">
-<img src="<%=b.listing.img.url%>" class="trip-thumb" alt=""><div>
-<span class="status-pill status-<%=b.status%>"><%=b.status%></span>
-<h5 class="mt-2 mb-1"><%=b.listing.title%></h5>
-<p class="small text-muted mb-1"><%=b.checkIn.toDateString()%> → <%=b.checkOut.toDateString()%> · <%=b.guests%> guests</p>
-<p class="mb-0"><b>₹<%=b.total.toLocaleString('en-IN')%></b> · <%=b.paymentStatus%> · <%=b.confirmationCode%></p>
-</div></div></a></div><%}%></div></div>
+<%
+  const fmt = d => new Date(d).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const now = new Date();
+  const upcoming = bookings.filter(b => !['cancelled', 'rejected'].includes(b.status) && new Date(b.checkOut) >= now);
+  const past = bookings.filter(b => !upcoming.includes(b));
+%>
+<div class="cz-container py-4 py-md-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+      <h1 class="fw-bold mb-1">My trips</h1>
+      <p class="text-muted mb-0">Your bookings, payments and invoices in one place.</p>
+    </div>
+    <% if (bookings.length) { %>
+      <div class="d-flex gap-2 flex-wrap">
+        <span class="cz-chip badge rounded-pill text-bg-light border px-3 py-2"><i class="fa-solid fa-suitcase-rolling me-1"></i><%= bookings.length %> trip<%= bookings.length === 1 ? '' : 's' %></span>
+        <span class="cz-chip badge rounded-pill text-bg-light border px-3 py-2"><i class="fa-regular fa-calendar-check me-1"></i><%= upcoming.length %> upcoming</span>
+      </div>
+    <% } %>
+  </div>
+
+  <% if (!bookings.length) { %>
+    <div class="cz-empty empty-state">
+      <i class="fa-solid fa-suitcase-rolling"></i>
+      <h4 class="fw-bold">No trips yet</h4>
+      <p class="mb-3">Find a place you love and book your first stay.</p>
+      <a class="cz-btn cz-btn-primary btn btn-dark px-4" href="/listings">Explore stays</a>
+    </div>
+  <% } %>
+
+  <% const tripCard = b => { %>
+    <div class="col-md-6">
+      <a class="text-decoration-none text-dark d-block h-100" href="/bookings/<%= b._id %>">
+        <article class="cz-card cz-booking-card dash-card h-100 d-flex gap-3 align-items-stretch">
+          <% if (b.listing && b.listing.img && b.listing.img.url) { %>
+            <img src="<%= b.listing.img.url %>" class="trip-thumb" alt="<%= b.listing.title %>">
+          <% } %>
+          <div class="flex-grow-1" style="min-width:0">
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+              <span class="cz-pill-status status-pill status-<%= b.status %>"><%= b.status %></span>
+              <span class="cz-badge badge rounded-pill text-bg-light border text-capitalize"><%= b.paymentStatus.replace(/_/g, ' ') %></span>
+            </div>
+            <h5 class="mt-2 mb-1 text-truncate"><%= b.listing.title %></h5>
+            <p class="small text-muted mb-1"><i class="fa-regular fa-calendar me-1"></i><%= fmt(b.checkIn) %> → <%= fmt(b.checkOut) %></p>
+            <p class="small text-muted mb-2"><i class="fa-solid fa-user-group me-1"></i><%= b.guests %> guest<%= b.guests === 1 ? '' : 's' %> · <%= b.confirmationCode %></p>
+            <p class="mb-0"><b>₹<%= b.total.toLocaleString('en-IN') %></b> <span class="text-muted small">total</span></p>
+          </div>
+          <span class="align-self-center text-muted"><i class="fa-solid fa-chevron-right"></i></span>
+        </article>
+      </a>
+    </div>
+  <% }; %>
+
+  <% if (upcoming.length) { %>
+    <section class="cz-section mb-4">
+      <h2 class="cz-section-title h4 fw-bold mb-3">Upcoming</h2>
+      <div class="row g-3"><% upcoming.forEach(b => { tripCard(b); }) %></div>
+    </section>
+  <% } %>
+
+  <% if (past.length) { %>
+    <section class="cz-section">
+      <h2 class="cz-section-title h4 fw-bold mb-3"><%= upcoming.length ? 'Past & cancelled' : 'Your trips' %></h2>
+      <div class="row g-3"><% past.forEach(b => { tripCard(b); }) %></div>
+    </section>
+  <% } %>
+</div>

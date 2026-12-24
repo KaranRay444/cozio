@@ -1,330 +1,143 @@
 <% layout("/layouts/boilerplate") %>
+<% const featuredStays = (typeof featured !== 'undefined' && Array.isArray(featured)) ? featured : [];
+   const cu = (typeof currentUser !== 'undefined') ? currentUser : null;
+   const savedIds = cu && Array.isArray(cu.wishlist) ? cu.wishlist.map(String) : [];
+   const categories = [
+     ['Trending', 'fa-fire'], ['Rooms', 'fa-bed'], ['Iconic Cities', 'fa-mountain-city'],
+     ['Mountains', 'fa-mountain'], ['Amazing Pools', 'fa-person-swimming'], ['Camping', 'fa-campground'],
+     ['Farms', 'fa-cow'], ['Arctic', 'fa-snowflake'], ['Domes', 'fa-igloo'], ['Boats', 'fa-ship']
+   ];
+   const destinations = [
+     { name: 'Goa', tag: 'Beaches, shacks & sunsets', img: 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=800&q=60' },
+     { name: 'Manali', tag: 'Pines, peaks & slow mornings', img: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=800&q=60' },
+     { name: 'Jaipur', tag: 'Palaces & pink-city lanes', img: 'https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&w=800&q=60' },
+     { name: 'Udaipur', tag: 'Lakeside havelis & rooftops', img: 'https://images.unsplash.com/photo-1615836245337-f5b9b2303f10?auto=format&fit=crop&w=800&q=60' }
+   ];
+   const imgOf = (l) => (l.img && l.img.url) || (l.images && l.images[0] && l.images[0].url) ||
+     'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=60'; %>
 
-    <style>
-        .nav-search-bar { display: none !important; }
-        .hero-section {
-            background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)),
-                url('https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80');
-            background-size: cover;
-            background-position: center;
-            height: 80vh;
-            min-height: 500px;
-            width: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            text-align: center;
-            border-radius: 1rem;
-            margin-top: 1rem;
-            padding: 20px;
-        }
-
-        .hero-content {
-            max-width: 800px;
-            width: 100%;
-            padding: 0 15px;
-        }
-
-        .hero-content h1 {
-            font-size: clamp(2rem, 5vw, 3.5rem);
-            font-weight: 700;
-            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
-            margin-bottom: 1rem;
-            line-height: 1.2;
-        }
-
-        .hero-content p {
-            font-size: clamp(1rem, 2.5vw, 1.3rem);
-            margin-bottom: 2rem;
-            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
-            line-height: 1.5;
-        }
-
-        /* --- SEARCH BAR --- */
-        .hero-search {
-            background: white;
-            padding: 6px;
-            border-radius: 50px;
-            display: flex;
-            align-items: center;
-            width: 100%;
-            max-width: 600px;
-            margin: 0 auto;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
-            gap: 5px;
-        }
-
-        .hero-search input {
-            border: none;
-            padding: 12px 20px;
-            flex-grow: 1;
-            outline: none;
-            border-radius: 50px;
-            font-size: 1rem;
-            min-width: 0;
-        }
-
-        .hero-search button {
-            background: #1a3b5d;
-            color: white;
-            border: none;
-            padding: 12px 30px;
-            border-radius: 50px;
-            font-weight: 600;
-            transition: 0.3s;
-            flex-shrink: 0;
-            white-space: nowrap;
-        }
-
-        .hero-search button:hover {
-            background: #142d48;
-        }
-
-        /* --- CATEGORY CARDS --- */
-        .cat-card {
-            border: none;
-            transition: transform 0.3s;
-            border-radius: 15px;
-            overflow: hidden;
-            cursor: pointer;
-            height: 100%;
-            position: relative;
-        }
-
-        .cat-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15);
-        }
-
-        .cat-img {
-            height: 250px;
-            object-fit: cover;
-            width: 100%;
-        }
-
-        .cat-overlay {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            background: linear-gradient(to top, rgba(0, 31, 66, 0.692), transparent);
-            padding: 20px;
-            color: white;
-        }
-
-        .cat-overlay h4 {
-            font-size: clamp(1.1rem, 3vw, 1.5rem);
-            margin-bottom: 0.5rem;
-        }
-
-        .cat-overlay small {
-            font-size: clamp(0.85rem, 2vw, 1rem);
-        }
-
-        /* --- RESPONSIVE BREAKPOINTS --- */
-        
-        /* Tablets and below */
-        @media (max-width: 992px) {
-            .hero-section {
-                height: 70vh;
-                min-height: 450px;
-            }
-
-            .cat-img {
-                height: 220px;
-            }
-        }
-
-        /* Mobile devices */
-        @media (max-width: 768px) {
-            .hero-section {
-                height: 60vh;
-                min-height: 400px;
-                border-radius: 0.5rem;
-                margin-top: 0.5rem;
-                padding: 15px;
-            }
-
-            .hero-content {
-                padding: 0 10px;
-            }
-
-            .hero-content p {
-                margin-bottom: 1.5rem;
-            }
-
-            .hero-search {
-                padding: 5px;
-                max-width: 100%;
-                flex-wrap: nowrap;
-            }
-
-            .hero-search input {
-                padding: 10px 15px;
-                font-size: 0.9rem;
-            }
-
-            .hero-search button {
-                padding: 10px 20px;
-                font-size: 0.9rem;
-            }
-
-            .hero-search button i {
-                margin-right: 3px;
-            }
-
-            .cat-img {
-                height: 200px;
-            }
-
-            .cat-overlay {
-                padding: 15px;
-            }
-
-            .row.g-4 {
-                gap: 1rem !important;
-            }
-        }
-
-        /* Small mobile devices */
-        @media (max-width: 576px) {
-            .hero-section {
-                height: 50vh;
-                min-height: 350px;
-                margin-top: 0;
-                border-radius: 0;
-            }
-
-            .hero-content h1 {
-                margin-bottom: 0.75rem;
-            }
-
-            .hero-content p {
-                margin-bottom: 1.25rem;
-            }
-
-            .hero-search {
-                padding: 4px;
-            }
-
-            .hero-search input {
-                padding: 10px 12px;
-                font-size: 0.85rem;
-            }
-
-            .hero-search button {
-                padding: 10px 15px;
-                font-size: 0.85rem;
-            }
-
-            .cat-img {
-                height: 180px;
-            }
-
-            .cat-overlay {
-                padding: 12px;
-            }
-
-            .text-center.mt-5.mb-5 {
-                margin-top: 3rem !important;
-                margin-bottom: 3rem !important;
-            }
-
-            .btn-lg {
-                padding: 0.75rem 2rem;
-                font-size: 1rem;
-            }
-        }
-
-        /* Extra small devices */
-        @media (max-width: 400px) {
-            .hero-search button span {
-                display: none;
-            }
-
-            .hero-search button {
-                padding: 10px 15px;
-            }
-
-            .hero-search button i {
-                margin-right: 0;
-            }
-        }
-
-        /* Container adjustments */
-        @media (max-width: 768px) {
-            .container-fluid {
-                padding-left: 15px;
-                padding-right: 15px;
-            }
-        }
-    </style>
-
-    <div class="container-fluid mb-5">
-
-        <div class="hero-section">
-            <div class="hero-content">
-                <h1>Find Your Next Adventure</h1>
-                <p>Discover homes, villas, and unique stays around the world.</p>
-
-                <form action="/listings" method="GET" class="hero-search">
-                    <input type="text" name="location" placeholder="Search destinations..." aria-label="Search">
-                    <button type="submit">
-                        <i class="fa-solid fa-magnifying-glass"></i>
-                        <span> Search</span>
-                    </button>
-                </form>
-            </div>
-        </div>
-
-        <div class="row mt-5 g-4">
-            <div class="col-12 text-center mb-2">
-                <h2 class="fw-bold">Explore Top Categories</h2>
-                <p class="text-muted">Handpicked collections for your next trip</p>
-            </div>
-
-            <div class="col-12 col-sm-6 col-md-4">
-                <a href="/listings?category=Mountains" class="text-decoration-none">
-                    <div class="card cat-card text-white">
-                        <img src="https://images.unsplash.com/photo-1519681393784-d120267933ba?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=60"
-                            class="card-img cat-img" alt="Mountains">
-                        <div class="cat-overlay">
-                            <h4 class="card-title mb-1"><i class="fa-solid fa-mountain"></i> Mountains</h4>
-                            <small class="card-text text-white">Escape to the hills</small>
-                        </div>
-                    </div>
-                </a>
-            </div>
-
-            <div class="col-12 col-sm-6 col-md-4">
-                <a href="/listings?category=Amazing Pools" class="text-decoration-none">
-                    <div class="card cat-card text-white">
-                        <img src="https://res.cloudinary.com/dbwt5tsce/image/upload/v1768156845/cozio_dev/jsobxppgxxjv5quyuulu.jpg"
-                            class="card-img cat-img" alt="Pools">
-                        <div class="cat-overlay">
-                            <h4 class="card-title mb-1"><i class="fa-solid fa-person-swimming"></i> Amazing Pools</h4>
-                            <small class="card-text text-white">Splash into luxury</small>
-                        </div>
-                    </div>
-                </a>
-            </div>
-
-            <div class="col-12 col-sm-6 col-md-4">
-                <a href="/listings?category=Camping" class="text-decoration-none">
-                    <div class="card cat-card text-white">
-                        <img src="https://images.unsplash.com/photo-1523987355523-c7b5b0dd90a7?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=60"
-                            class="card-img cat-img" alt="Camping">
-                        <div class="cat-overlay">
-                            <h4 class="card-title mb-1"><i class="fa-solid fa-campground"></i> Camping</h4>
-                            <small class="card-text text-white">Stay under the stars</small>
-                        </div>
-                    </div>
-                </a>
-            </div>
-        </div>
-
-        <div class="text-center mt-5 mb-5">
-            <a href="/listings" class="btn btn-dark btn-lg rounded-pill px-5 shadow-sm">View All Listings</a>
-        </div>
+<section class="cz-hero" style="background-image:url('https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1920&q=70')">
+  <span class="cz-eyebrow" style="color:#7dd3d2">Stays across India</span>
+  <h1>Find a place you&rsquo;ll love to stay.</h1>
+  <p class="lead">Homes, villas, farm stays and hideaways — with instant booking, honest prices in &#8377;, and hosts who actually reply.</p>
+  <form class="cz-hero-search" action="/listings" method="GET">
+    <div class="cz-hero-field">
+      <label for="heroSearch">Where</label>
+      <input id="heroSearch" type="text" name="search" placeholder="Search destinations" autocomplete="off">
     </div>
+    <div class="cz-hero-field">
+      <label for="heroCheckIn">Check-in</label>
+      <input id="heroCheckIn" type="date" name="checkIn" data-min-today>
+    </div>
+    <div class="cz-hero-field">
+      <label for="heroCheckOut">Check-out</label>
+      <input id="heroCheckOut" type="date" name="checkOut" data-min-today>
+    </div>
+    <div class="cz-hero-field">
+      <label for="heroGuests">Guests</label>
+      <input id="heroGuests" type="number" name="guests" min="1" max="50" placeholder="2">
+    </div>
+    <button type="submit" class="cz-btn cz-btn-primary"><i class="fa-solid fa-magnifying-glass"></i> Search</button>
+  </form>
+  <div class="cz-chip-row mt-4" aria-label="Browse by category">
+    <% categories.forEach(function ([name, icon]) { %>
+    <a class="cz-chip" href="/listings?category=<%= encodeURIComponent(name) %>"><i class="fa-solid <%= icon %>"></i><%= name %></a>
+    <% }); %>
+  </div>
+</section>
+
+<% if (featuredStays.length) { %>
+<section class="cz-section">
+  <span class="cz-eyebrow">Guest favourites</span>
+  <h2 class="cz-section-title">Featured stays</h2>
+  <p class="cz-section-sub">Top-rated homes guests keep coming back to.</p>
+  <div class="cz-listing-grid">
+    <% featuredStays.forEach(function (list) { const saved = savedIds.includes(String(list._id)); %>
+    <article class="cz-listing-card">
+      <% if (list.instantBook !== false) { %><span class="cz-badge"><i class="fa-solid fa-bolt"></i>Instant book</span><% } %>
+      <% if (cu) { %>
+      <form method="post" action="/wishlist/<%= list._id %>" class="js-wishlist-form">
+        <button type="submit" class="cz-heart<%= saved ? ' is-saved' : '' %>" aria-label="<%= saved ? 'Remove from' : 'Save to' %> wishlist" aria-pressed="<%= saved %>">
+          <i class="<%= saved ? 'fa-solid' : 'fa-regular' %> fa-heart"></i>
+        </button>
+      </form>
+      <% } else { %>
+      <a class="cz-heart" href="/login" aria-label="Log in to save to wishlist"><i class="fa-regular fa-heart"></i></a>
+      <% } %>
+      <a class="cz-listing-media" href="/listings/<%= list._id %>">
+        <img src="<%= imgOf(list) %>" alt="<%= list.title %>" loading="lazy">
+      </a>
+      <div class="cz-listing-body">
+        <div class="d-flex justify-content-between gap-2">
+          <h3 class="cz-listing-title"><a class="text-decoration-none text-reset" href="/listings/<%= list._id %>"><%= list.title %></a></h3>
+          <% if (list.ratingCount) { %><span class="cz-rating"><i class="fa-solid fa-star"></i> <%= Number(list.ratingAvg).toFixed(1) %> <span class="text-muted fw-normal">(<%= list.ratingCount %>)</span></span><% } %>
+        </div>
+        <p class="cz-listing-meta"><%= list.location %><% if (list.category) { %> &middot; <%= list.category %><% } %></p>
+        <p class="cz-listing-price"><b>&#8377;<%= Number(list.price || 0).toLocaleString('en-IN') %></b> / night</p>
+      </div>
+    </article>
+    <% }); %>
+  </div>
+  <div class="text-center mt-5">
+    <a href="/listings" class="cz-btn cz-btn-ink btn-lg">View all stays</a>
+  </div>
+</section>
+<% } %>
+
+<section class="cz-section<%= featuredStays.length ? ' pt-0' : '' %>">
+  <span class="cz-eyebrow">Where to next</span>
+  <h2 class="cz-section-title">Popular destinations</h2>
+  <p class="cz-section-sub">Four corners of India, one search away.</p>
+  <div class="row g-3">
+    <% destinations.forEach(function (d) { %>
+    <div class="col-6 col-lg-3">
+      <a class="cz-destination-card" href="/listings?search=<%= encodeURIComponent(d.name) %>">
+        <img src="<%= d.img %>" alt="Stays in <%= d.name %>" loading="lazy">
+        <span class="cz-destination-label">
+          <h3><%= d.name %></h3>
+          <small><%= d.tag %></small>
+        </span>
+      </a>
+    </div>
+    <% }); %>
+  </div>
+</section>
+
+<section class="cz-section pt-0">
+  <span class="cz-eyebrow">Simple by design</span>
+  <h2 class="cz-section-title">How Cozio works</h2>
+  <p class="cz-section-sub">From search to check-in in three steps.</p>
+  <div class="row g-3">
+    <div class="col-md-4">
+      <div class="cz-card cz-step">
+        <div class="cz-step-icon"><i class="fa-solid fa-magnifying-glass-location"></i></div>
+        <h3 class="h5">1. Search &amp; compare</h3>
+        <p class="text-muted mb-0">Filter by city, dates, guests, price and amenities. Every price shows the nightly rate up front — no surprises later.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="cz-card cz-step">
+        <div class="cz-step-icon"><i class="fa-solid fa-calendar-check"></i></div>
+        <h3 class="h5">2. Book instantly</h3>
+        <p class="text-muted mb-0">Pick your dates, apply a coupon if you have one, and reserve. Message your host any time before you arrive.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="cz-card cz-step">
+        <div class="cz-step-icon"><i class="fa-solid fa-key"></i></div>
+        <h3 class="h5">3. Check in &amp; relax</h3>
+        <p class="text-muted mb-0">Get your invoice, follow house rules, and enjoy the stay. Leave a review to help the next guest.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="pb-2">
+  <div class="cz-host-cta">
+    <div>
+      <h2>Have a spare room or a second home?</h2>
+      <p>List it on Cozio, set your own price and house rules, and manage bookings from your host dashboard.</p>
+    </div>
+    <a href="/listings/new" class="cz-btn cz-btn-primary btn-lg"><i class="fa-solid fa-house-chimney"></i> List your home</a>
+  </div>
+</section>

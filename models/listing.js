@@ -3,6 +3,10 @@ const review = require("./reviews.js");
 const Schema = mongoose.Schema;
 
 const listSchema = new Schema({
+  // Set only on seeded demo listings (init/seed.js); unique+sparse so
+  // re-running the seed upserts instead of duplicating. Real listings
+  // simply don't have this field.
+  seedKey: { type: String, unique: true, sparse: true },
   title: {
     type: String,
     required: true,

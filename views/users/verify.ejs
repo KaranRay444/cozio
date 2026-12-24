@@ -1,22 +1,27 @@
 <% layout("/layouts/boilerplate.ejs") %>
-<div class="min-vh-100 d-flex justify-content-center align-items-center">
-  <div class="card shadow p-4" style="max-width:460px;width:100%;">
-    <h4 class="fw-bold mb-1">Verify your email</h4>
-    <p class="text-muted small mb-4">Enter the 6-digit code sent to <strong><%= email || "your email" %></strong>. It expires in 10 minutes.</p>
-    <form action="/verify-email" method="POST">
-      <div class="mb-3">
-        <label class="form-label small" for="email">Email</label>
-        <input type="email" class="form-control" name="email" id="email" value="<%= email %>" required>
+<% const emailValue = (typeof email !== 'undefined' && email) ? email : ''; %>
+<div class="cz-auth-wrap">
+  <div class="cz-form-card">
+    <a class="cz-logo" href="/">cozio<span class="cz-logo-dot">.</span></a>
+    <h1>Verify your email</h1>
+    <p class="cz-auth-sub">Enter the 6-digit code sent to <strong><%= emailValue || 'your email' %></strong>. It expires in 10 minutes.</p>
+    <form action="/verify-email" method="POST" class="needs-validation" novalidate>
+      <div class="cz-field">
+        <label class="cz-label" for="email">Email</label>
+        <input type="email" class="cz-input form-control" name="email" id="email" value="<%= emailValue %>" autocomplete="email" required>
       </div>
-      <div class="mb-4">
-        <label class="form-label small" for="code">Verification code</label>
-        <input type="text" class="form-control text-center fs-4" style="letter-spacing:6px" name="code" id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required>
+      <div class="cz-field">
+        <label class="cz-label" for="code">Verification code</label>
+        <input type="text" class="cz-input form-control cz-otp" name="code" id="code" inputmode="numeric"
+          autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" data-otp required>
+        <div class="invalid-feedback">Enter the 6-digit code from your email.</div>
       </div>
-      <button class="btn btn-primary w-100 mb-3">Verify</button>
+      <button type="submit" class="cz-btn cz-btn-primary w-100 py-2">Verify</button>
     </form>
-    <form action="/verify-email/resend" method="POST" class="text-center">
-      <input type="hidden" name="email" value="<%= email %>">
-      <button class="btn btn-link small text-decoration-none">Resend code</button>
+    <form action="/verify-email/resend" method="POST" class="text-center mt-3">
+      <input type="hidden" name="email" value="<%= emailValue %>">
+      <span class="small text-muted">Didn&rsquo;t get it?</span>
+      <button type="submit" class="btn btn-link btn-sm p-0 align-baseline">Resend code</button>
     </form>
   </div>
 </div>

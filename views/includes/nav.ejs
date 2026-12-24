@@ -1,46 +1,49 @@
-<nav class="navbar navbar-expand-md navbar-light border-bottom sticky-top bg-white">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="/listings"><img src="/img/image.png" alt="COZIO"></a>
-
-        <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNavAltMarkup"
-            aria-controls="navbarNavAltMarkup" aria-expanded="false" aria-label="Toggle navigation">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-
-        <div class="collapse navbar-collapse" id="navbarNavAltMarkup">
-
-            <div class="navbar-nav ms-auto nav-search-bar">
-                <form class="d-flex" role="search" action="/listings" method="GET">
-                    <input class="form-control me-2 search-input" type="search" name="search"
-                        placeholder="Search destinations..." aria-label="Search">
-                    <button class="btn search-btn" type="submit">
-                        <i class="fa-solid fa-magnifying-glass"></i> Search
-                    </button>
-                </form>
-            </div>
-
-            <div class="navbar-nav ms-auto">
-                <div class="navbar-nav">
-                    <a class="nav-item nav-link" href="/listings">Explore</a>
-                </div>
-                <a class="nav-item nav-link" href="/listings/new">List On Cozio</a>
-                <% if (currentUser) { %>
-                    <a class="nav-item nav-link" href="/profile">Profile</a>
-                    <a class="nav-item nav-link" href="/bookings">My Trips</a>
-                    <a class="nav-item nav-link" href="/wishlist">Wishlist</a>
-                    <a class="nav-item nav-link" href="/messages">Messages<% if (typeof unreadMessages !== 'undefined' && unreadMessages) { %> <span class="badge bg-danger"><%= unreadMessages %></span><% } %></a>
-                    <a class="nav-item nav-link" href="/host">Host</a>
-                    <a class="nav-item nav-link" href="/notifications">Alerts<% if (unreadCount) { %> <span class="badge bg-danger"><%= unreadCount %></span><% } %></a>
-                    <% if (currentUser.isAdmin) { %><a class="nav-item nav-link" href="/admin">Admin</a><% } %>
-                <% } %>
-                <% if (!currentUser) { %>
-                    <a class="nav-link" href="/signup"><b>Sign Up</b></a>
-                    <a class="nav-link" href="/login"><b>Log In</b></a>
-                    <% } %>
-                        <% if (currentUser) { %>
-                            <a class="nav-link" href="/logout">Log Out (<%= currentUser.username %> · <%= currentUser.isAdmin ? "admin" : currentUser.role %>)</a>
-                            <% } %>
-            </div>
+<% const cu = (typeof currentUser !== 'undefined') ? currentUser : null;
+   const nAlerts = (typeof unreadCount !== 'undefined' && unreadCount) ? unreadCount : 0;
+   const nMsgs = (typeof unreadMessages !== 'undefined' && unreadMessages) ? unreadMessages : 0; %>
+<header class="cz-nav">
+  <nav class="navbar navbar-expand-lg" aria-label="Main">
+    <div class="container">
+      <a class="cz-logo" href="/" aria-label="Cozio home">cozio<span class="cz-logo-dot">.</span></a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#czNavCollapse"
+        aria-controls="czNavCollapse" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="czNavCollapse">
+        <form class="cz-search-pill mx-lg-auto nav-search-bar" role="search" action="/listings" method="GET">
+          <input type="search" name="search" placeholder="Search destinations, stays…" aria-label="Search stays">
+          <button type="submit" aria-label="Search"><i class="fa-solid fa-magnifying-glass"></i></button>
+        </form>
+        <div class="navbar-nav align-items-lg-center ms-lg-auto">
+          <a class="nav-link cz-nav-link" href="/listings">Explore</a>
+          <a class="nav-link cz-nav-link" href="/listings/new">List your home</a>
+          <% if (cu) { %>
+          <div class="dropdown ms-lg-2">
+            <button class="cz-avatar-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"
+              aria-label="Account menu for <%= cu.username %>">
+              <% if (cu.avatarUrl) { %><img class="cz-avatar" src="<%= cu.avatarUrl %>" alt=""><% } else { %><span class="cz-avatar"><%= String(cu.username || '?').charAt(0).toUpperCase() %></span><% } %>
+              <span class="d-none d-xl-inline"><%= cu.username %></span>
+              <% if (nAlerts + nMsgs) { %><span class="cz-badge-count"><%= nAlerts + nMsgs %></span><% } %>
+              <i class="fa-solid fa-chevron-down small text-muted"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end cz-dropdown">
+              <li><a class="dropdown-item" href="/profile"><i class="fa-regular fa-circle-user"></i>Profile</a></li>
+              <li><a class="dropdown-item" href="/bookings"><i class="fa-solid fa-suitcase-rolling"></i>My trips</a></li>
+              <li><a class="dropdown-item" href="/wishlist"><i class="fa-regular fa-heart"></i>Wishlist</a></li>
+              <li><a class="dropdown-item" href="/messages"><i class="fa-regular fa-message"></i>Messages<% if (nMsgs) { %><span class="cz-badge-count ms-auto"><%= nMsgs %></span><% } %></a></li>
+              <li><a class="dropdown-item" href="/host"><i class="fa-solid fa-house-chimney"></i>Host dashboard</a></li>
+              <li><a class="dropdown-item" href="/notifications"><i class="fa-regular fa-bell"></i>Notifications<% if (nAlerts) { %><span class="cz-badge-count ms-auto"><%= nAlerts %></span><% } %></a></li>
+              <% if (cu.isAdmin) { %><li><a class="dropdown-item" href="/admin"><i class="fa-solid fa-shield-halved"></i>Admin</a></li><% } %>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item" href="/logout"><i class="fa-solid fa-arrow-right-from-bracket"></i>Log out</a></li>
+            </ul>
+          </div>
+          <% } else { %>
+          <a class="nav-link cz-nav-link ms-lg-2" href="/login">Log in</a>
+          <a class="cz-btn cz-btn-primary btn-sm ms-lg-1" href="/signup">Sign up</a>
+          <% } %>
         </div>
+      </div>
     </div>
-</nav>
+  </nav>
+</header>

@@ -1,41 +1,132 @@
 <% layout("/layouts/boilerplate.ejs") %>
-<% const p=listing.pricing||{}; %>
-<div class="py-4"><a href="/host" class="text-muted small">← Host dashboard</a>
-<h1 class="fw-bold mt-2">Calendar & pricing</h1>
-<p class="text-muted"><%=listing.title%> · <%=listing.location%> · ₹<%=listing.price.toLocaleString('en-IN')%>/night base</p>
-<div class="row g-4"><div class="col-lg-7">
-<div class="dash-card mb-4"><h4>Upcoming bookings</h4>
-<% if(!bookings.length){%><p class="text-muted mb-0">No upcoming bookings.</p><%}%>
-<% for(let b of bookings){%><div class="d-flex justify-content-between border-bottom py-2">
-<span><b><%=b.guest.username%></b> · <%=b.confirmationCode%></span>
-<span class="small"><%=b.checkIn.toDateString()%> → <%=b.checkOut.toDateString()%> · <span class="status-pill status-<%=b.status%>"><%=b.status%></span></span></div><%}%>
+<%
+  const p = listing.pricing || {};
+  const fmt = d => new Date(d).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const blocked = listing.blockedDates || [];
+%>
+<div class="cz-container py-4 py-md-5">
+  <a href="/host" class="text-muted small text-decoration-none"><i class="fa-solid fa-arrow-left me-1"></i>Host dashboard</a>
+
+  <div class="d-flex flex-wrap align-items-center gap-3 mt-2 mb-4">
+    <% if (listing.img && listing.img.url) { %>
+      <img src="<%= listing.img.url %>" class="trip-thumb" style="width:96px;height:72px" alt="<%= listing.title %>">
+    <% } %>
+    <div class="flex-grow-1">
+      <h1 class="fw-bold mb-1">Calendar &amp; pricing</h1>
+      <p class="text-muted mb-0">
+        <b class="text-dark"><%= listing.title %></b> · <i class="fa-solid fa-location-dot me-1"></i><%= listing.location %>
+        · <b class="text-dark">₹<%= listing.price.toLocaleString('en-IN') %></b>/night base
+      </p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <span class="cz-chip badge rounded-pill text-bg-light border px-3 py-2"><i class="fa-regular fa-calendar-check me-1"></i><%= bookings.length %> upcoming</span>
+      <span class="cz-chip badge rounded-pill text-bg-light border px-3 py-2"><i class="fa-solid fa-ban me-1"></i><%= blocked.length %> blocked range<%= blocked.length === 1 ? '' : 's' %></span>
+      <a class="cz-btn cz-btn-ghost btn btn-sm btn-outline-dark" href="/listings/<%= listing._id %>">View listing</a>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <section class="cz-card dash-card mb-4">
+        <h2 class="cz-section-title h4 fw-bold mb-3"><i class="fa-regular fa-calendar-check me-2"></i>Upcoming bookings</h2>
+        <% if (!bookings.length) { %>
+          <div class="cz-empty empty-state py-4">
+            <i class="fa-regular fa-calendar"></i>
+            <h4 class="fw-bold">No upcoming bookings</h4>
+            <p class="mb-0">Confirmed and pending stays for this listing will appear here.</p>
+          </div>
+        <% } %>
+        <% for (let b of bookings) { %>
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom py-3">
+            <span class="d-flex align-items-center gap-2">
+              <span class="cz-avatar d-inline-flex align-items-center justify-content-center rounded-circle fw-bold text-white flex-shrink-0"
+                    style="width:36px;height:36px;background:var(--accent,#0f766e);font-size:.9rem"><%= b.guest.username.charAt(0).toUpperCase() %></span>
+              <span><b><%= b.guest.username %></b><br><small class="text-muted"><%= b.confirmationCode %></small></span>
+            </span>
+            <span class="small text-md-end"><%= fmt(b.checkIn) %> → <%= fmt(b.checkOut) %><br>
+              <span class="cz-pill-status status-pill status-<%= b.status %>"><%= b.status %></span>
+            </span>
+          </div>
+        <% } %>
+      </section>
+
+      <section class="cz-card dash-card">
+        <h2 class="cz-section-title h4 fw-bold mb-1"><i class="fa-solid fa-ban me-2"></i>Blocked dates</h2>
+        <p class="text-muted small">Block dates when the place is unavailable. Guests can't book blocked ranges.</p>
+
+        <% if (!blocked.length) { %>
+          <p class="text-muted border rounded-3 p-3 mb-3"><i class="fa-regular fa-circle-check me-1"></i>No blocked ranges right now — your calendar is fully open.</p>
+        <% } %>
+
+        <% for (let b of blocked) { %>
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom py-3">
+            <span>
+              <span class="cz-chip badge rounded-pill text-bg-light border px-3 py-2"><i class="fa-solid fa-ban me-1"></i><%= fmt(b.start) %> → <%= fmt(b.end) %></span>
+              <% if (b.reason) { %><small class="text-muted ms-1"><%= b.reason %></small><% } %>
+            </span>
+            <form method="post" action="/host/calendar/<%= listing._id %>">
+              <input type="hidden" name="action" value="unblock">
+              <input type="hidden" name="blockId" value="<%= b._id %>">
+              <button class="cz-btn cz-btn-danger btn btn-sm btn-outline-danger">Unblock</button>
+            </form>
+          </div>
+        <% } %>
+
+        <form method="post" action="/host/calendar/<%= listing._id %>" class="row g-2 mt-3">
+          <input type="hidden" name="action" value="block">
+          <div class="col-sm-5">
+            <label class="cz-label form-label small" for="blockStart">From</label>
+            <input id="blockStart" type="date" name="start" class="cz-input form-control" required>
+          </div>
+          <div class="col-sm-5">
+            <label class="cz-label form-label small" for="blockEnd">To (checkout)</label>
+            <input id="blockEnd" type="date" name="end" class="cz-input form-control" required>
+          </div>
+          <div class="col-sm-2 d-flex align-items-end">
+            <button class="cz-btn cz-btn-primary btn btn-dark w-100">Block</button>
+          </div>
+          <div class="col-12">
+            <label class="cz-label form-label small" for="blockReason">Reason (optional)</label>
+            <input id="blockReason" name="reason" class="cz-input form-control" placeholder="e.g. Family visit, maintenance">
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div class="col-lg-5">
+      <aside class="cz-booking-card booking-card sticky-top">
+        <h2 class="h4 fw-bold mb-1"><i class="fa-solid fa-indian-rupee-sign me-2"></i>Pricing rules</h2>
+        <p class="text-muted small">Base price ₹<%= listing.price.toLocaleString('en-IN') %>/night. Rules below adjust it automatically.</p>
+        <form method="post" action="/host/calendar/<%= listing._id %>">
+          <input type="hidden" name="action" value="pricing">
+
+          <label class="cz-label form-label small" for="weekendMultiplier">Weekend price multiplier <span class="text-muted">(1 = same, 1.25 = +25%)</span></label>
+          <input id="weekendMultiplier" type="number" step="0.05" min="0.5" max="3" name="weekendMultiplier" class="cz-input form-control mb-3" value="<%= p.weekendMultiplier || 1 %>">
+
+          <label class="cz-label form-label small" for="weeklyDiscountPct">Weekly discount % <span class="text-muted">(7+ nights)</span></label>
+          <input id="weeklyDiscountPct" type="number" min="0" max="90" name="weeklyDiscountPct" class="cz-input form-control mb-3" value="<%= p.weeklyDiscountPct || 0 %>">
+
+          <label class="cz-label form-label small" for="monthlyDiscountPct">Monthly discount % <span class="text-muted">(28+ nights)</span></label>
+          <input id="monthlyDiscountPct" type="number" min="0" max="90" name="monthlyDiscountPct" class="cz-input form-control mb-3" value="<%= p.monthlyDiscountPct || 0 %>">
+
+          <div class="row g-2">
+            <div class="col-4">
+              <label class="cz-label form-label small" for="minNights">Min nights</label>
+              <input id="minNights" type="number" min="1" name="minNights" class="cz-input form-control" value="<%= p.minNights || 1 %>">
+            </div>
+            <div class="col-4">
+              <label class="cz-label form-label small" for="maxNights">Max nights</label>
+              <input id="maxNights" type="number" min="1" name="maxNights" class="cz-input form-control" value="<%= p.maxNights || 365 %>">
+            </div>
+            <div class="col-4">
+              <label class="cz-label form-label small" for="advanceNoticeDays">Advance notice (days)</label>
+              <input id="advanceNoticeDays" type="number" min="0" name="advanceNoticeDays" class="cz-input form-control" value="<%= p.advanceNoticeDays || 0 %>">
+            </div>
+          </div>
+
+          <button class="cz-btn cz-btn-primary btn btn-dark w-100 mt-4">Save pricing rules</button>
+        </form>
+      </aside>
+    </div>
+  </div>
 </div>
-<div class="dash-card"><h4>Blocked dates</h4>
-<% if(!(listing.blockedDates||[]).length){%><p class="text-muted">No blocked ranges. Block dates when the place is unavailable.</p><%}%>
-<% for(let b of (listing.blockedDates||[])){%><div class="d-flex justify-content-between align-items-center border-bottom py-2">
-<span><%=new Date(b.start).toDateString()%> → <%=new Date(b.end).toDateString()%> <small class="text-muted"><%=b.reason||''%></small></span>
-<form method="post" action="/host/calendar/<%=listing._id%>"><input type="hidden" name="action" value="unblock">
-<input type="hidden" name="blockId" value="<%=b._id%>"><button class="btn btn-sm btn-outline-danger">Unblock</button></form></div><%}%>
-<form method="post" action="/host/calendar/<%=listing._id%>" class="row g-2 mt-3">
-<input type="hidden" name="action" value="block">
-<div class="col-5"><label class="form-label small">From</label><input type="date" name="start" class="form-control" required></div>
-<div class="col-5"><label class="form-label small">To (checkout)</label><input type="date" name="end" class="form-control" required></div>
-<div class="col-2 d-flex align-items-end"><button class="btn btn-dark w-100">Block</button></div>
-<div class="col-12"><input name="reason" class="form-control" placeholder="Reason (optional)"></div></form></div>
-</div><div class="col-lg-5"><div class="booking-card">
-<h4>Pricing rules</h4>
-<form method="post" action="/host/calendar/<%=listing._id%>"><input type="hidden" name="action" value="pricing">
-<label class="form-label small">Weekend price multiplier (1 = same, 1.25 = +25%)</label>
-<input type="number" step="0.05" min="0.5" max="3" name="weekendMultiplier" class="form-control mb-2" value="<%=p.weekendMultiplier||1%>">
-<label class="form-label small">Weekly discount % (7+ nights)</label>
-<input type="number" min="0" max="90" name="weeklyDiscountPct" class="form-control mb-2" value="<%=p.weeklyDiscountPct||0%>">
-<label class="form-label small">Monthly discount % (28+ nights)</label>
-<input type="number" min="0" max="90" name="monthlyDiscountPct" class="form-control mb-2" value="<%=p.monthlyDiscountPct||0%>">
-<div class="row g-2"><div class="col-4"><label class="form-label small">Min nights</label>
-<input type="number" min="1" name="minNights" class="form-control" value="<%=p.minNights||1%>"></div>
-<div class="col-4"><label class="form-label small">Max nights</label>
-<input type="number" min="1" name="maxNights" class="form-control" value="<%=p.maxNights||365%>"></div>
-<div class="col-4"><label class="form-label small">Advance notice (days)</label>
-<input type="number" min="0" name="advanceNoticeDays" class="form-control" value="<%=p.advanceNoticeDays||0%>"></div></div>
-<button class="btn btn-dark w-100 mt-3">Save pricing rules</button></form>
-</div></div></div></div>

@@ -1,37 +1,112 @@
 <% layout("/layouts/boilerplate.ejs") %>
-<div class="py-4"><div class="row g-4">
-<div class="col-lg-7"><span class="status-pill status-<%=booking.status%>"><%=booking.status%></span>
-<h1 class="fw-bold mt-2"><%=booking.listing.title%></h1>
-<p class="text-muted"><i class="fa-solid fa-location-dot"></i> <%=booking.listing.location%> · Hosted by <%=booking.host.username%></p>
-<img src="<%=booking.listing.img.url%>" class="img-fluid rounded-4 w-100 mb-4" style="height:320px;object-fit:cover" alt="">
-<div class="dash-card"><h4>Trip details</h4><div class="row">
-<div class="col-6"><small class="text-muted">Check-in</small><p><b><%=booking.checkIn.toDateString()%></b></p></div>
-<div class="col-6"><small class="text-muted">Check-out</small><p><b><%=booking.checkOut.toDateString()%></b></p></div>
-<div class="col-6"><small class="text-muted">Guests</small><p><b><%=booking.guests%></b></p></div>
-<div class="col-6"><small class="text-muted">Confirmation</small><p><b><%=booking.confirmationCode%></b></p></div></div>
-<% if(booking.specialRequests){%><p class="mb-0"><small class="text-muted">Special requests</small><br><%=booking.specialRequests%></p><%}%></div></div>
-<div class="col-lg-5"><div class="booking-card sticky-top">
-<h4>Price details</h4>
-<div class="price-row"><span>₹<%=booking.pricePerNight.toLocaleString('en-IN')%> × <%=booking.nights%> nights</span><span>₹<%=booking.subtotal.toLocaleString('en-IN')%></span></div>
-<% if(booking.discount){%><div class="price-row text-success"><span>Coupon <%=booking.couponCode||''%></span><span>−₹<%=booking.discount.toLocaleString('en-IN')%></span></div><%}%>
-<% if(booking.lengthDiscount){%><div class="price-row text-success"><span>Length-of-stay discount</span><span>−₹<%=booking.lengthDiscount.toLocaleString('en-IN')%></span></div><%}%>
-<div class="price-row"><span>Cleaning fee</span><span>₹<%=booking.cleaningFee.toLocaleString('en-IN')%></span></div>
-<div class="price-row"><span>Service fee</span><span>₹<%=booking.serviceFee.toLocaleString('en-IN')%></span></div>
-<div class="price-row"><span>Taxes (GST)</span><span>₹<%=booking.taxes.toLocaleString('en-IN')%></span></div>
-<hr><div class="price-row total"><span>Total</span><span>₹<%=booking.total.toLocaleString('en-IN')%></span></div>
-<p class="small text-muted">Payment: <b><%=booking.paymentStatus%></b><% if(booking.refundAmount){%> · Refund ₹<%=booking.refundAmount.toLocaleString('en-IN')%><%}%></p>
-<% if(booking.paymentStatus!=='paid' && !['cancelled','rejected'].includes(booking.status)){%>
-<button id="payBtn" class="btn btn-dark w-100 py-2">Pay ₹<%=booking.total.toLocaleString('en-IN')%></button>
-<p class="small text-muted text-center mt-2"><%= razorpayKey ? 'Secure payment by Razorpay' : 'Test checkout — no real money will be charged' %></p>
-<% if(upiLink){%><div class="text-center mt-3"><p class="small mb-1">Or pay by UPI</p><img alt="UPI QR" width="160" src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=<%=encodeURIComponent(upiLink)%>"></div><%}%>
-<%}%>
-<a class="btn btn-outline-dark w-100 mt-2" href="/bookings/<%=booking._id%>/invoice">View invoice</a>
-<% if(!['cancelled','completed','rejected'].includes(booking.status)){%>
-<form method="post" action="/bookings/<%=booking._id%>/cancel" onsubmit="return confirm('Cancel this booking? Refund depends on the cancellation policy.')">
-<button class="btn btn-outline-danger w-100 mt-2">Cancel booking</button></form><%}%>
-<form method="post" action="/messages/start/<%=booking.listing._id%>"><button class="btn btn-outline-dark w-100 mt-2">Message host</button></form>
-<p class="small text-muted mt-3 mb-0">Cancellation policy: <b><%=booking.cancellationPolicy%></b></p>
-</div></div></div></div>
+<%
+  const fmt = d => new Date(d).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const inr = n => '₹' + Number(n || 0).toLocaleString('en-IN');
+%>
+<div class="cz-container py-4 py-md-5">
+  <a href="/bookings" class="text-muted small text-decoration-none"><i class="fa-solid fa-arrow-left me-1"></i>All trips</a>
+
+  <div class="row g-4 mt-1">
+    <div class="col-lg-7">
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <span class="cz-pill-status status-pill status-<%= booking.status %>"><%= booking.status %></span>
+        <span class="cz-badge badge rounded-pill text-bg-light border text-capitalize"><i class="fa-solid fa-credit-card me-1"></i><%= booking.paymentStatus.replace(/_/g, ' ') %></span>
+        <span class="cz-badge badge rounded-pill text-bg-light border"><%= booking.confirmationCode %></span>
+      </div>
+      <h1 class="fw-bold mt-2 mb-1"><%= booking.listing.title %></h1>
+      <p class="text-muted">
+        <i class="fa-solid fa-location-dot me-1"></i><%= booking.listing.location %>
+        · Hosted by <b class="text-dark"><%= booking.host.username %></b>
+      </p>
+
+      <% if (booking.listing.img && booking.listing.img.url) { %>
+        <img src="<%= booking.listing.img.url %>" class="img-fluid rounded-4 w-100 mb-4" style="height:340px;object-fit:cover" alt="<%= booking.listing.title %>">
+      <% } %>
+
+      <section class="cz-card dash-card mb-4">
+        <h2 class="cz-section-title h4 fw-bold mb-3">Trip details</h2>
+        <div class="row g-3">
+          <div class="col-6 col-md-3">
+            <small class="text-muted d-block"><i class="fa-regular fa-calendar-check me-1"></i>Check-in</small>
+            <b><%= fmt(booking.checkIn) %></b>
+          </div>
+          <div class="col-6 col-md-3">
+            <small class="text-muted d-block"><i class="fa-regular fa-calendar-xmark me-1"></i>Check-out</small>
+            <b><%= fmt(booking.checkOut) %></b>
+          </div>
+          <div class="col-6 col-md-3">
+            <small class="text-muted d-block"><i class="fa-solid fa-moon me-1"></i>Nights</small>
+            <b><%= booking.nights %></b>
+          </div>
+          <div class="col-6 col-md-3">
+            <small class="text-muted d-block"><i class="fa-solid fa-user-group me-1"></i>Guests</small>
+            <b><%= booking.guests %></b>
+          </div>
+          <div class="col-6 col-md-3">
+            <small class="text-muted d-block"><i class="fa-solid fa-ticket me-1"></i>Confirmation</small>
+            <b><%= booking.confirmationCode %></b>
+          </div>
+          <div class="col-6 col-md-3">
+            <small class="text-muted d-block"><i class="fa-solid fa-shield-halved me-1"></i>Cancellation</small>
+            <b class="text-capitalize"><%= booking.cancellationPolicy %></b>
+          </div>
+        </div>
+        <% if (booking.specialRequests) { %>
+          <hr>
+          <p class="mb-0"><small class="text-muted d-block">Special requests</small><%= booking.specialRequests %></p>
+        <% } %>
+      </section>
+
+      <section class="cz-card dash-card d-flex flex-wrap align-items-center gap-3">
+        <span class="cz-avatar d-inline-flex align-items-center justify-content-center rounded-circle fw-bold text-white flex-shrink-0"
+              style="width:52px;height:52px;background:var(--accent,#0f766e);font-size:1.25rem"><%= booking.host.username.charAt(0).toUpperCase() %></span>
+        <div class="flex-grow-1">
+          <h2 class="h5 fw-bold mb-1">Hosted by <%= booking.host.username %></h2>
+          <p class="text-muted small mb-0">Questions about check-in or the place? Message your host directly.</p>
+        </div>
+        <form method="post" action="/messages/start/<%= booking.listing._id %>">
+          <button class="cz-btn cz-btn-ghost btn btn-outline-dark"><i class="fa-regular fa-comment me-1"></i>Message host</button>
+        </form>
+      </section>
+    </div>
+
+    <div class="col-lg-5">
+      <aside class="cz-booking-card booking-card sticky-top">
+        <h2 class="h4 fw-bold mb-3">Price details</h2>
+        <div class="cz-price-row price-row"><span><%= inr(booking.pricePerNight) %> × <%= booking.nights %> nights</span><span><%= inr(booking.subtotal) %></span></div>
+        <% if (booking.discount) { %><div class="cz-price-row price-row text-success"><span>Coupon <%= booking.couponCode || '' %></span><span>−<%= inr(booking.discount) %></span></div><% } %>
+        <% if (booking.lengthDiscount) { %><div class="cz-price-row price-row text-success"><span>Length-of-stay discount</span><span>−<%= inr(booking.lengthDiscount) %></span></div><% } %>
+        <div class="cz-price-row price-row"><span>Cleaning fee</span><span><%= inr(booking.cleaningFee) %></span></div>
+        <div class="cz-price-row price-row"><span>Service fee</span><span><%= inr(booking.serviceFee) %></span></div>
+        <div class="cz-price-row price-row"><span>Taxes (GST)</span><span><%= inr(booking.taxes) %></span></div>
+        <hr>
+        <div class="cz-price-row price-row total"><span>Total</span><span><%= inr(booking.total) %></span></div>
+        <p class="small text-muted mt-2">Payment: <b class="text-capitalize"><%= booking.paymentStatus.replace(/_/g, ' ') %></b><% if (booking.refundAmount) { %> · Refund <%= inr(booking.refundAmount) %><% } %></p>
+
+        <% if (booking.paymentStatus !== 'paid' && !['cancelled', 'rejected'].includes(booking.status)) { %>
+          <button id="payBtn" class="cz-btn cz-btn-primary btn btn-dark w-100 py-2"><i class="fa-solid fa-lock me-1"></i>Pay <%= inr(booking.total) %></button>
+          <p class="small text-muted text-center mt-2 mb-0"><%= razorpayKey ? 'Secure payment by Razorpay' : 'Test checkout — no real money will be charged' %></p>
+          <% if (upiLink) { %>
+            <div class="text-center mt-3">
+              <p class="small mb-1">Or pay by UPI</p>
+              <img alt="UPI QR" width="160" class="rounded-3 border" src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=<%= encodeURIComponent(upiLink) %>">
+            </div>
+          <% } %>
+        <% } %>
+
+        <a class="cz-btn cz-btn-ghost btn btn-outline-dark w-100 mt-3" href="/bookings/<%= booking._id %>/invoice"><i class="fa-solid fa-file-invoice me-1"></i>View invoice</a>
+
+        <% if (!['cancelled', 'completed', 'rejected'].includes(booking.status)) { %>
+          <form method="post" action="/bookings/<%= booking._id %>/cancel" onsubmit="return confirm('Cancel this booking? Refund depends on the cancellation policy.')">
+            <button class="cz-btn cz-btn-danger btn btn-outline-danger w-100 mt-2">Cancel booking</button>
+          </form>
+        <% } %>
+
+        <p class="small text-muted mt-3 mb-0"><i class="fa-solid fa-shield-halved me-1"></i>Cancellation policy: <b class="text-capitalize"><%= booking.cancellationPolicy %></b></p>
+      </aside>
+    </div>
+  </div>
+</div>
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
 const btn=document.getElementById('payBtn');

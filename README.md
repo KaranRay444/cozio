@@ -1,7 +1,7 @@
 
 # 🏡 Cozio - Vacation Rental Platform
 
-**Live Demo:** [https://cozio.onrender.com/](https://cozio.onrender.com/)
+**Live Demo:** [https://cozio.karanrajbhar.in/](https://cozio.karanrajbhar.in/)
 
 <div align="center"> 
   <img width="941" height="408" alt="Cozio Home Page" src="https://github.com/user-attachments/assets/d066a39d-4bba-42ee-95f4-6a60cd5e7da1" />
@@ -70,23 +70,43 @@ npm install
 Create a `.env` file in the root directory and add the following:
 
 ```env
+DB_URL=your_mongodb_connection_string
+SECRET=your_session_secret
 CLOUD_NAME=your_cloudinary_name
 CLOUD_API_KEY=your_cloudinary_api_key
 CLOUD_API_SECRET=your_cloudinary_api_secret
 MAP_TOKEN=your_ola_maps_api_key
-ATLASDB_URL=your_mongodb_connection_string
-SECRET=your_session_secret
-
+# Email OTP (see "Email OTP / Resend setup" below)
+RESEND_API_KEY=your_resend_api_key
+MAIL_FROM=Cozio <noreply@karanrajbhar.in>
 ```
 
-### 4. Initialize Database (Optional)
+### 4. Seed demo listings (automatic, or manual)
 
-If you want to load sample data:
+On boot the app seeds 19 realistic Indian stays (Goa, Manali, Jaipur,
+Udaipur, Coorg, Alleppey, Rishikesh, Mumbai, Bengaluru, Delhi, Varanasi,
+Munnar, Pondicherry, Shimla, Kasol, Hampi, Jaisalmer, Lonavala) **only**
+when the listings collection is empty or contains nothing but test junk.
+Junk listings are paused (`status="paused"`), never deleted, and only if
+they have no bookings/reviews. Disable with `COZIO_SEED_ON_BOOT=false`.
+
+To seed manually (idempotent — safe to re-run, upserts by `seedKey`):
 
 ```bash
-node init/index.js
-
+npm run seed              # seed / top up demo listings
+npm run seed -- --force   # also refresh seed listing fields
 ```
+
+> ⚠️ Do **not** run the legacy `node init/index.js`: it deletes every
+> listing (`deleteMany({})`). It is kept only for reference.
+
+Demo host accounts created by the seed (password `CozioDemo@123` for all):
+`host.goa@cozio.example`, `host.hills@cozio.example`,
+`host.rajasthan@cozio.example`, `host.south@cozio.example`,
+`host.city@cozio.example`, `host.heritage@cozio.example`
+(usernames `cozio_host_goa`, `cozio_host_hills`, etc.).
+These are showcase accounts — change their passwords or disable them
+before taking real bookings.
 
 ### 5. Run the Server
 
@@ -121,18 +141,67 @@ Contributions are welcome! Feel free to fork this repository and submit a pull r
 - Optional email confirmations via Resend when `RESEND_API_KEY` is set.
 - Tests: `npm test`.
 
-## Email OTP verification
+## Email OTP / Resend setup
 Signup sends a 6-digit email OTP (10-minute expiry, hashed storage, 5 attempts,
 60-second resend cooldown, max 5 resends/hour). Unverified accounts cannot log
 in until verified. Password reset also uses an email OTP
-(`/forgot-password` -> `/reset-password`).
+(`/forgot-password` -> `/reset-password`). Templates live in
+`utils/mailTemplates.js`; delivery logic (never throws, returns
+`{delivered, provider, reason}`) in `utils/mail.js`.
 
-A mail provider must be configured for real OTP delivery (free tiers work):
-- **Resend** (3,000 emails/month free): set `RESEND_API_KEY`, optional
-  `MAIL_FROM=Cozio <you@yourdomain>`.
-- **SMTP** (e.g. Brevo 300 emails/day free, or Gmail app password): set
-  `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USER`, `SMTP_PASS`, optional `MAIL_FROM`.
+### ⚠️ Why OTP mail may not arrive: unverified Resend domain
+With only `RESEND_API_KEY` set, Resend sends from its test sender
+`onboarding@resend.dev`, which **only delivers to the Resend account owner's
+own email address**. Every other recipient is rejected (403), the app logs a
+loud warning and returns reason `domain_not_verified`, and the user sees an
+honest "email could not be sent" message. To deliver OTPs to real users,
+verify the sending domain once:
 
-Until one of these is set in the deployment env, signup still works and the
-account is auto-verified, so the live site never breaks; OTP enforcement
-starts automatically once a provider is configured.
+1. **Resend dashboard** (resend.com) → **Domains** → **Add Domain** →
+   enter `karanrajbhar.in` → choose the region closest to your users
+   (e.g. `ap-northeast-1` / Tokyo or `eu-west-1`) → **Add**.
+2. Resend shows the DNS records to add — typically:
+   - a **DKIM** `TXT` record on `resend._domainkey.karanrajbhar.in`,
+   - an **SPF** `MX` record on the `send.karanrajbhar.in` subdomain
+     (value like `feedback-smtp.<region>.amazonses.com`, priority 10),
+   - an **SPF** `TXT` record on `send.karanrajbhar.in`
+     (value like `v=spf1 include:amazonses.com ~all`),
+   - optionally a **DMARC** `TXT` record on `_dmarc.karanrajbhar.in`
+     (recommended: `v=DMARC1; p=none;` to start).
+   **Copy the exact hostnames/values Resend shows you** — do not type them
+   from memory; they differ per domain/region.
+3. **GoDaddy** (where `karanrajbhar.in` is registered) → My Products →
+   domain → **DNS** → **Add New Record** for each record above:
+   - Type: `TXT` / `MX` as shown by Resend.
+   - Name/Host: only the subdomain part Resend shows, e.g.
+     `resend._domainkey`, `send`, `_dmarc` (GoDaddy appends the domain
+     itself — do not paste the full `....karanrajbhar.in` into Name).
+   - Value: paste exactly; for `MX` also set Priority as shown (10).
+   - TTL: leave default (1 hour) or set 600 while verifying.
+4. Back in Resend → Domains → `karanrajbhar.in` → **Verify DNS Records**.
+   Propagation is usually minutes, can take up to a few hours. Status must
+   become **Verified** for DKIM and SPF.
+5. **Vercel** → Cozio project → Settings → Environment Variables
+   (Production) → set:
+   - `RESEND_API_KEY` = your Resend API key
+   - `MAIL_FROM` = `Cozio <noreply@karanrajbhar.in>`
+6. **Redeploy** (Vercel → Deployments → ⋯ → Redeploy, or push a commit) so
+   the new env vars take effect, then sign up with a non-owner email to
+   confirm the OTP arrives.
+
+Until step 4 shows Verified **and** `MAIL_FROM` is set, OTP email only
+reaches the Resend account owner's inbox.
+
+### SMTP alternative
+Instead of Resend you can use any SMTP provider (e.g. Brevo free tier, or a
+Gmail app password): set `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USER`,
+`SMTP_PASS`, and `MAIL_FROM`. Resend takes priority if both are set.
+
+Until a provider is configured at all, signup still works and the account is
+auto-verified, so the live site never breaks; OTP enforcement starts
+automatically once a provider is configured.
+
+## Tests
+```bash
+npm test   # booking, OTP, mail (mocked Resend), seed data validation
+```

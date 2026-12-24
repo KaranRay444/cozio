@@ -1,151 +1,146 @@
-<% layout("/layouts/boilerplate.ejs") %> 
-<body>
+<% layout("/layouts/boilerplate.ejs") %>
+<% const f = (typeof filters !== 'undefined' && filters) ? filters : {};
+   const cu = (typeof currentUser !== 'undefined') ? currentUser : null;
+   const savedIds = cu && Array.isArray(cu.wishlist) ? cu.wishlist.map(String) : [];
+   const categories = [
+     ['Trending', 'fa-fire'], ['Rooms', 'fa-bed'], ['Iconic Cities', 'fa-mountain-city'],
+     ['Mountains', 'fa-mountain'], ['Amazing Pools', 'fa-person-swimming'], ['Camping', 'fa-campground'],
+     ['Farms', 'fa-cow'], ['Arctic', 'fa-snowflake'], ['Domes', 'fa-igloo'], ['Boats', 'fa-ship']
+   ];
+   const qsWith = (overrides) => {
+     const params = new URLSearchParams();
+     Object.entries({ ...f, ...overrides }).forEach(([k, v]) => {
+       if (v !== undefined && v !== null && v !== '') params.set(k, v);
+     });
+     const s = params.toString();
+     return '/listings' + (s ? '?' + s : '');
+   };
+   const imgOf = (l) => (l.img && l.img.url) || (l.images && l.images[0] && l.images[0].url) ||
+     'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=60'; %>
 
-    <!-- filter -->
-<div id="filters">
-    <a href="/listings?category=Trending" class="filter-link">
-        <div class="filter">
-            <div><i class="fa-solid fa-fire"></i></div>
-            <p>Trending</p>
-        </div>
-    </a>
-
-    <a href="/listings?category=Rooms" class="filter-link">
-        <div class="filter">
-            <div><i class="fa-solid fa-bed"></i></div>
-            <p>Rooms</p>
-        </div>
-    </a>
-
-    <a href="/listings?category=Iconic Cities" class="filter-link">
-        <div class="filter">
-            <div><i class="fa-solid fa-mountain-city"></i></div>
-            <p>Iconic Cities</p>
-        </div>
-    </a>
-
-    <a href="/listings?category=Mountains" class="filter-link">
-        <div class="filter">
-            <div><i class="fa-solid fa-mountain"></i></div>
-            <p>Mountains</p>
-        </div>
-    </a>
-    <a href="/listings?category=Amazing Pools" class="filter-link">
-        <div class="filter">
-            <div><i class="fa-solid fa-person-swimming"></i></div>
-            <p>Amazing Pools</p>
-        </div>
-    </a>
-
-    <a href="/listings?category=Camping" class="filter-link">
-        <div class="filter">
-            <div><i class="fa-solid fa-campground"></i></div>
-            <p>Camping</p>
-        </div>
-    </a>
-
-    <a href="/listings?category=Farms" class="filter-link">
-        <div class="filter">
-            <div><i class="fa-solid fa-cow"></i></div>
-            <p>Farms</p>
-        </div>
-    </a>
-
-    <a href="/listings?category=Arctic" class="filter-link">
-        <div class="filter">
-            <div><i class="fa-regular fa-snowflake"></i></div>
-            <p>Arctic</p>
-        </div>
-    </a>
-
-    <a href="/listings?category=Domes" class="filter-link">
-        <div class="filter">
-            <div><i class="fa-solid fa-igloo"></i></div>
-            <p>Domes</p>
-        </div>
-    </a>
-
-    <a href="/listings?category=Boats" class="filter-link">
-        <div class="filter">
-            <div><i class="fa-solid fa-ship"></i></div>
-            <p>Boats</p>
-        </div>
-    </a>
-
-    <div class="tax-toggle d-none d-md-flex">
-        <div class="form-check-reverse form-switch">
-            <input class="form-check-input" type="checkbox" role="switch" id="flexSwitchCheckDefault">
-            <label class="form-check-label" for="flexSwitchCheckDefault">Display total before taxes</label>
-        </div>
+<div class="pt-4">
+  <div class="d-flex flex-wrap align-items-end justify-content-between gap-2">
+    <div>
+      <h1 class="cz-section-title mb-1"><%= f.category ? f.category : (f.search ? 'Stays matching “' + f.search + '”' : 'Explore stays') %></h1>
+      <p class="text-muted mb-0"><%= listx.length %> <%= listx.length === 1 ? 'stay' : 'stays' %> found</p>
     </div>
+    <div class="tax-toggle">
+      <div class="form-check form-switch m-0">
+        <input class="form-check-input" type="checkbox" role="switch" id="flexSwitchCheckDefault">
+        <label class="form-check-label" for="flexSwitchCheckDefault">Display total before taxes</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="cz-chip-row mt-3" aria-label="Filter by category">
+    <a class="cz-chip<%= !f.category ? ' is-active' : '' %>" href="<%= qsWith({ category: '' }) %>"><i class="fa-solid fa-border-all"></i>All</a>
+    <% categories.forEach(function ([name, icon]) { %>
+    <a class="cz-chip<%= f.category === name ? ' is-active' : '' %>" href="<%= qsWith({ category: name }) %>"><i class="fa-solid <%= icon %>"></i><%= name %></a>
+    <% }); %>
+  </div>
+
+  <form class="cz-filter-bar mt-2" method="get" action="/listings">
+    <% if (f.category) { %><input type="hidden" name="category" value="<%= f.category %>"><% } %>
+    <div class="row g-2 align-items-end">
+      <div class="col-12 col-md-4 col-xl-3">
+        <label class="cz-label" for="filterSearch">Search</label>
+        <input id="filterSearch" name="search" class="cz-input form-control" placeholder="City or stay name" value="<%= f.search || '' %>">
+      </div>
+      <div class="col-6 col-md-3 col-xl-2">
+        <label class="cz-label" for="filterCheckIn">Check-in</label>
+        <input id="filterCheckIn" name="checkIn" type="date" class="cz-input form-control" data-min-today value="<%= f.checkIn || '' %>">
+      </div>
+      <div class="col-6 col-md-3 col-xl-2">
+        <label class="cz-label" for="filterCheckOut">Check-out</label>
+        <input id="filterCheckOut" name="checkOut" type="date" class="cz-input form-control" data-min-today value="<%= f.checkOut || '' %>">
+      </div>
+      <div class="col-4 col-md-2 col-xl-1">
+        <label class="cz-label" for="filterGuests">Guests</label>
+        <input id="filterGuests" name="guests" type="number" min="1" max="50" class="cz-input form-control" value="<%= f.guests || '' %>">
+      </div>
+      <div class="col-4 col-md-2 col-xl-1">
+        <label class="cz-label" for="filterMinPrice">Min &#8377;</label>
+        <input id="filterMinPrice" name="minPrice" type="number" min="0" class="cz-input form-control" placeholder="1000" value="<%= f.minPrice || '' %>">
+      </div>
+      <div class="col-4 col-md-2 col-xl-1">
+        <label class="cz-label" for="filterMaxPrice">Max &#8377; / night</label>
+        <input id="filterMaxPrice" name="maxPrice" type="number" min="0" class="cz-input form-control" placeholder="5000" value="<%= f.maxPrice || '' %>">
+      </div>
+      <div class="col-6 col-md-3 col-xl-2">
+        <label class="cz-label" for="filterSort">Sort</label>
+        <select id="filterSort" name="sort" class="cz-input form-select">
+          <option value=""<%= !f.sort ? ' selected' : '' %>>Recommended</option>
+          <option value="priceAsc"<%= f.sort === 'priceAsc' ? ' selected' : '' %>>Price: low to high</option>
+          <option value="priceDesc"<%= f.sort === 'priceDesc' ? ' selected' : '' %>>Price: high to low</option>
+          <option value="newest"<%= f.sort === 'newest' ? ' selected' : '' %>>Newest</option>
+          <option value="rating"<%= f.sort === 'rating' ? ' selected' : '' %>>Top rated</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-3 col-xl-2">
+        <label class="cz-label" for="filterType">Type</label>
+        <select id="filterType" name="propertyType" class="cz-input form-select">
+          <option value=""<%= !f.propertyType ? ' selected' : '' %>>Any type</option>
+          <option value="entire_home"<%= f.propertyType === 'entire_home' ? ' selected' : '' %>>Entire home</option>
+          <option value="private_room"<%= f.propertyType === 'private_room' ? ' selected' : '' %>>Private room</option>
+          <option value="shared_room"<%= f.propertyType === 'shared_room' ? ' selected' : '' %>>Shared room</option>
+          <option value="hotel_room"<%= f.propertyType === 'hotel_room' ? ' selected' : '' %>>Hotel room</option>
+        </select>
+      </div>
+      <div class="col-4 col-md-2 col-xl-1">
+        <label class="cz-label" for="filterBedrooms">Bedrooms</label>
+        <input id="filterBedrooms" name="bedrooms" type="number" min="0" class="cz-input form-control" value="<%= f.bedrooms || '' %>">
+      </div>
+      <div class="col-8 col-md-4 col-xl-2">
+        <label class="cz-label" for="filterAmenities">Amenities</label>
+        <input id="filterAmenities" name="amenities" class="cz-input form-control" placeholder="Wi-Fi, Pool" value="<%= f.amenities || '' %>">
+      </div>
+      <div class="col-6 col-md-3 col-xl-2">
+        <div class="form-check mb-2">
+          <input class="form-check-input" type="checkbox" name="instantBook" value="true" id="ib"<%= f.instantBook === 'true' ? ' checked' : '' %>>
+          <label class="form-check-label fw-semibold" for="ib">Instant book</label>
+        </div>
+      </div>
+      <div class="col-12 col-xl-3 d-flex gap-2">
+        <button type="submit" class="cz-btn cz-btn-primary flex-grow-1"><i class="fa-solid fa-sliders"></i> Apply filters</button>
+        <a class="cz-btn cz-btn-ghost" href="/listings">Reset</a>
+      </div>
+    </div>
+  </form>
+
+  <% if (!listx.length) { %>
+  <div class="cz-empty mt-4">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <h3>No stays match</h3>
+    <p>Try a different city, price range or guest count.</p>
+    <a href="/listings" class="cz-btn cz-btn-primary">Clear all filters</a>
+  </div>
+  <% } else { %>
+  <div class="cz-listing-grid mt-4">
+    <% for (const list of listx) { const saved = savedIds.includes(String(list._id)); %>
+    <article class="cz-listing-card">
+      <% if (list.instantBook !== false) { %><span class="cz-badge"><i class="fa-solid fa-bolt"></i>Instant book</span><% } %>
+      <% if (cu) { %>
+      <form method="post" action="/wishlist/<%= list._id %>" class="js-wishlist-form">
+        <button type="submit" class="cz-heart<%= saved ? ' is-saved' : '' %>" aria-label="<%= saved ? 'Remove from' : 'Save to' %> wishlist" aria-pressed="<%= saved %>">
+          <i class="<%= saved ? 'fa-solid' : 'fa-regular' %> fa-heart"></i>
+        </button>
+      </form>
+      <% } else { %>
+      <a class="cz-heart" href="/login" aria-label="Log in to save to wishlist"><i class="fa-regular fa-heart"></i></a>
+      <% } %>
+      <a class="cz-listing-media" href="/listings/<%= list._id %>">
+        <img src="<%= imgOf(list) %>" alt="<%= list.title %>" loading="lazy">
+      </a>
+      <div class="cz-listing-body">
+        <div class="d-flex justify-content-between gap-2">
+          <h2 class="cz-listing-title h6"><a class="text-decoration-none text-reset" href="/listings/<%= list._id %>"><%= list.title %></a></h2>
+          <% if (list.ratingCount) { %><span class="cz-rating"><i class="fa-solid fa-star"></i> <%= Number(list.ratingAvg).toFixed(1) %> <span class="text-muted fw-normal">(<%= list.ratingCount %>)</span></span><% } %>
+        </div>
+        <p class="cz-listing-meta"><%= list.location %><% if (list.category) { %> &middot; <%= list.category %><% } %></p>
+        <p class="cz-listing-price"><b>&#8377;<%= Number(list.price || 0).toLocaleString('en-IN') %></b> / night <i class="tax-info">+18% GST</i></p>
+      </div>
+    </article>
+    <% } %>
+  </div>
+  <% } %>
 </div>
-
-<form class="dash-card d-flex flex-wrap gap-2 align-items-end mb-3" method="get" action="/listings">
- <div class="flex-grow-1"><label class="form-label small">Search</label><input name="search" class="form-control" placeholder="City or stay name"></div>
- <div><label class="form-label small">Check-in</label><input name="checkIn" type="date" class="form-control" value="<%=typeof filters!=='undefined'?filters.checkIn||'':''%>"></div>
- <div><label class="form-label small">Check-out</label><input name="checkOut" type="date" class="form-control" value="<%=typeof filters!=='undefined'?filters.checkOut||'':''%>"></div>
- <div><label class="form-label small">Min price</label><input name="minPrice" type="number" min="0" class="form-control" placeholder="1000" style="width:110px"></div>
- <div><label class="form-label small">Max price / night</label><input name="maxPrice" type="number" min="0" class="form-control" placeholder="5000" style="width:110px"></div>
- <div><label class="form-label small">Bedrooms</label><input name="bedrooms" type="number" min="0" class="form-control" style="width:90px"></div>
- <div><label class="form-label small">Type</label><select name="propertyType" class="form-select"><option value="">Any type</option><option value="entire_home">Entire home</option><option value="private_room">Private room</option><option value="shared_room">Shared room</option><option value="hotel_room">Hotel room</option></select></div>
- <div><label class="form-label small">Amenities</label><input name="amenities" class="form-control" placeholder="Wi-Fi, Pool" style="width:150px"></div>
- <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="instantBook" value="true" id="ib"><label class="form-check-label small" for="ib">Instant book</label></div>
- <div><label class="form-label small">Guests</label><input name="guests" type="number" min="1" class="form-control" style="width:90px"></div>
- <div><label class="form-label small">Sort</label><select name="sort" class="form-select"><option value="">Recommended</option><option value="priceAsc">Price: low to high</option><option value="priceDesc">Price: high to low</option><option value="newest">Newest</option><option value="rating">Top rated</option></select></div>
- <button class="btn btn-dark">Filter</button><a class="btn btn-outline-secondary" href="/listings">Reset</a>
-</form>
-<% if(!listx.length){%><div class="empty-state"><h4>No stays match</h4><p>Try a different city, price or guest count.</p></div><%}%>
-<div class="row row-cols-xxl-5 row-cols-lg-4 row-cols-md-3 row-cols-sm-2 row-cols-1 mt-3">
-    <% for (let list of listx) { %>
-        <a href="/listings/<%= list._id %>" class="listing-link">
-            <div class="card col listing-card">
-
-                <img src="<%= list.img.url %>" class="card-img-top" alt="listing_image" style="height: 16rem;">
-
-                <div class="card-body">
-                    <h5 class="card-title mb-1"><b>
-                            <%= list.title %>
-                        </b></h5>
-
-                    <p class="card-text mb-1 small text-muted">
-                        <%= list.location %><% if(list.ratingCount){%> · ★ <%=list.ratingAvg%> (<%=list.ratingCount%>)<%}%>
-                    </p>
-
-                    <p class="card-text">
-                        <span class="fw-bold text-dark">₹<%= list.price.toLocaleString("en-IN") %></span> / night
-                        <i class="tax-info text-muted ms-2" style="font-size: 0.8rem;">+18% GST</i>
-                    </p>
-                </div>
-            </div>
-        </a>
-        <% } %>
-</div>
-<script>
-    let taxSwitch = document.getElementById("flexSwitchCheckDefault");
-
-    taxSwitch.addEventListener("click", () => {
-        let taxInfo = document.getElementsByClassName("tax-info");
-
-        for (info of taxInfo) {
-            if (info.style.display != "inline") {
-                info.style.display = "inline";
-            } else {
-                info.style.display = "none";
-            }
-        }
-    });
-    
-            const urlParams = new URLSearchParams(window.location.search);
-            const activeCategory = urlParams.get('category');
-            if (activeCategory) {
-        const activeLink = document.querySelector(`a[href*="category=${activeCategory}"]`);
-                if (activeLink) {
-            const filterDiv = activeLink.querySelector('.filter');
-                if (filterDiv) {
-                    filterDiv.classList.add('active-filter');
-            }
-        }
-    }
-</script>
-</body>
-  

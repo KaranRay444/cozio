@@ -1,6 +1,46 @@
 <% layout("/layouts/boilerplate.ejs") %>
-<div class="py-4"><h1 class="fw-bold">Notifications</h1>
-<% if(!items.length){%><div class="empty-state"><h4>All caught up</h4><p>Booking updates will appear here.</p></div><%}%>
-<% for(let n of items){%><a class="text-decoration-none text-dark" href="<%=n.link||'#'%>"><div class="dash-card mb-2">
-<b><%=n.title%></b><p class="mb-1"><%=n.message%></p><small class="text-muted"><%=n.createdAt.toLocaleString('en-IN')%></small></div></a><%}%>
+<%
+  const unread = items.filter(n => !n.read).length;
+%>
+<div class="cz-container py-4 py-md-5" style="max-width:820px">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+      <h1 class="fw-bold mb-1">Notifications</h1>
+      <p class="text-muted mb-0">Booking updates, messages and account activity.</p>
+    </div>
+    <% if (unread) { %>
+      <span class="cz-chip badge rounded-pill text-bg-light border px-3 py-2"><i class="fa-solid fa-bell me-1"></i><%= unread %> new</span>
+    <% } %>
+  </div>
+
+  <% if (!items.length) { %>
+    <div class="cz-empty empty-state">
+      <i class="fa-regular fa-bell"></i>
+      <h4 class="fw-bold">All caught up</h4>
+      <p class="mb-3">Booking updates will appear here.</p>
+      <a class="cz-btn cz-btn-primary btn btn-dark px-4" href="/listings">Explore stays</a>
+    </div>
+  <% } %>
+
+  <div class="d-flex flex-column gap-2">
+    <% for (let n of items) { %>
+      <a class="text-decoration-none text-dark" href="<%= n.link || '#' %>">
+        <article class="cz-card dash-card d-flex gap-3 align-items-start"<% if (!n.read) { %> style="border-left:4px solid var(--accent,#0f766e);background:rgba(15,118,110,.05)"<% } %>>
+          <span class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
+                style="width:42px;height:42px;background:rgba(15,118,110,.12);color:var(--accent,#0f766e)">
+            <i class="fa-regular fa-bell"></i>
+          </span>
+          <div class="flex-grow-1" style="min-width:0">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <b><%= n.title %></b>
+              <% if (!n.read) { %><span class="cz-badge badge rounded-pill text-bg-danger">New</span><% } %>
+            </div>
+            <p class="mb-1"><%= n.message %></p>
+            <small class="text-muted"><i class="fa-regular fa-clock me-1"></i><%= n.createdAt.toLocaleString('en-IN') %></small>
+          </div>
+          <span class="align-self-center text-muted"><i class="fa-solid fa-chevron-right"></i></span>
+        </article>
+      </a>
+    <% } %>
+  </div>
 </div>

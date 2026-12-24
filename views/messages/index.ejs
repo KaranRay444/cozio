@@ -1,12 +1,49 @@
 <% layout("/layouts/boilerplate.ejs") %>
-<div class="py-4"><h1 class="fw-bold mb-1">Messages</h1><p class="text-muted">Chat with hosts and guests about stays.</p>
-<% if(!convs.length){%><div class="empty-state"><h4>No messages yet</h4><p>Open a listing and message the host.</p><a class="btn btn-dark" href="/listings">Explore stays</a></div><%}%>
-<div class="dash-card p-0"><% for(let c of convs){ const other=String(currentUser._id)===String(c.guest._id)?c.host:c.guest; %>
-<a class="d-flex gap-3 align-items-center p-3 border-bottom text-decoration-none text-dark" href="/messages/<%=c._id%>">
-<% if(c.listing&&c.listing.img){%><img src="<%=c.listing.img.url%>" class="trip-thumb" style="width:64px;height:64px" alt=""><%}%>
-<div class="flex-grow-1"><b><%=other?other.username:'User'%></b>
-<% if(c.unread){%><span class="badge bg-danger"><%=c.unread%> new</span><%}%>
-<div class="small text-muted"><%=c.listing?c.listing.title:''%></div>
-<div class="small"><%=c.lastMessagePreview||'Start the conversation'%></div></div>
-<small class="text-muted"><%=new Date(c.lastMessageAt).toLocaleDateString('en-IN')%></small></a><%}%>
-</div></div>
+<%
+  const totalUnread = convs.reduce((a, c) => a + (c.unread || 0), 0);
+%>
+<div class="cz-container py-4 py-md-5" style="max-width:860px">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+      <h1 class="fw-bold mb-1">Messages</h1>
+      <p class="text-muted mb-0">Chat with hosts and guests about stays.</p>
+    </div>
+    <% if (totalUnread) { %>
+      <span class="cz-chip badge rounded-pill text-bg-light border px-3 py-2"><i class="fa-regular fa-comment me-1"></i><%= totalUnread %> unread</span>
+    <% } %>
+  </div>
+
+  <% if (!convs.length) { %>
+    <div class="cz-empty empty-state">
+      <i class="fa-regular fa-comments"></i>
+      <h4 class="fw-bold">No messages yet</h4>
+      <p class="mb-3">Open a listing and message the host to start a conversation.</p>
+      <a class="cz-btn cz-btn-primary btn btn-dark px-4" href="/listings">Explore stays</a>
+    </div>
+  <% } else { %>
+    <div class="cz-card dash-card p-0 overflow-hidden">
+      <% for (let c of convs) { const other = String(currentUser._id) === String(c.guest._id) ? c.host : c.guest; %>
+        <a class="d-flex gap-3 align-items-center p-3 border-bottom text-decoration-none text-dark" href="/messages/<%= c._id %>"
+           <% if (c.unread) { %>style="background:rgba(15,118,110,.05)"<% } %>>
+          <span class="position-relative flex-shrink-0">
+            <span class="cz-avatar d-inline-flex align-items-center justify-content-center rounded-circle fw-bold text-white"
+                  style="width:52px;height:52px;background:var(--accent,#0f766e);font-size:1.15rem"><%= other ? other.username.charAt(0).toUpperCase() : '?' %></span>
+            <% if (c.listing && c.listing.img && c.listing.img.url) { %>
+              <img src="<%= c.listing.img.url %>" class="trip-thumb position-absolute border border-2 border-white"
+                   style="width:28px;height:28px;border-radius:50%;right:-6px;bottom:-4px" alt="">
+            <% } %>
+          </span>
+          <div class="flex-grow-1" style="min-width:0">
+            <div class="d-flex align-items-center gap-2">
+              <b class="text-truncate"><%= other ? other.username : 'User' %></b>
+              <% if (c.unread) { %><span class="cz-badge badge rounded-pill text-bg-danger flex-shrink-0"><%= c.unread %> new</span><% } %>
+            </div>
+            <% if (c.listing) { %><div class="small text-muted text-truncate"><i class="fa-solid fa-house me-1"></i><%= c.listing.title %></div><% } %>
+            <div class="small text-truncate <%= c.unread ? 'fw-bold' : 'text-muted' %>"><%= c.lastMessagePreview || 'Start the conversation' %></div>
+          </div>
+          <small class="text-muted text-nowrap align-self-start"><%= new Date(c.lastMessageAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) %></small>
+        </a>
+      <% } %>
+    </div>
+  <% } %>
+</div>

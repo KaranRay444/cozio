@@ -25,6 +25,7 @@ const apiRoutes = require("./routes/api");
 const messageRoutes = require("./routes/message");
 const Listing = require("./models/listing");
 const Notification = require("./models/notification");
+const { ensureSeed, needsSeed } = require("./init/seed");
 
 const dbUrl = process.env.DB_URL;
 
@@ -81,7 +82,44 @@ if (!mongoPromise && dbUrl) {
   global.__cozioMongo = mongoPromise;
 }
 if (mongoPromise) mongoPromise.catch((err)=>console.error("MongoDB connect error:", err.message));
-app.use(async (req,res,next)=>{ try{ if(mongoPromise) await mongoPromise; next(); }catch(err){ next(err); } });
+
+// Seed-on-boot: once per process, after Mongo connects, populate demo
+// listings ONLY when the catalogue is empty or all test junk (see
+// init/seed.js assessListings). Never deletes anything; junk is paused.
+// Disable with COZIO_SEED_ON_BOOT=false. Requests wait for it briefly on
+// cold start so the home page never renders an empty catalogue, but a slow
+// or failing seed can never hang or 500 the site.
+let seedPromise = global.__cozioSeed;
+function kickSeed() {
+  if (!seedPromise) {
+    seedPromise = (async () => {
+      try {
+        if (process.env.COZIO_SEED_ON_BOOT === "false") return;
+        if (await needsSeed()) {
+          console.log("[seed] empty/junk catalogue detected, seeding demo listings...");
+          await ensureSeed({ pauseJunk: true });
+        }
+      } catch (err) {
+        console.error("[seed] seed-on-boot failed (site continues):", err.message);
+      }
+    })();
+    global.__cozioSeed = seedPromise;
+  }
+  return seedPromise;
+}
+if (mongoPromise) mongoPromise.then(kickSeed).catch(() => {});
+app.use(async (req,res,next)=>{ try{
+  if(mongoPromise) {
+    await mongoPromise;
+    let timer;
+    await Promise.race([
+      kickSeed(),
+      new Promise((resolve) => { timer = setTimeout(resolve, 10000); }),
+    ]);
+    clearTimeout(timer);
+  }
+  next();
+}catch(err){ next(err); } });
 
 app.use(async (req, res, next) => {
   res.locals.unreadCount = 0; res.locals.unreadMessages = 0;
@@ -103,9 +141,43 @@ app.get("/health", (req, res) => {
   res.status(200).send("OK");
 });
 
-app.get("/", (req, res) => {
-  res.render("home.ejs", { pageTitle: "Cozio — Vacation rentals, homes and stays",
-    metaDescription: "Book vacation rentals, homes and unique stays on Cozio with instant booking, secure payments and host dashboards." });
+// Home page data for views/home.ejs:
+//   featured: array (max 8) of lean Listing docs, published only
+//             (paused/flagged excluded), best rated first. Each has _id,
+//             title, desc, img{url,filename}, images[{url,filename}],
+//             price (INR/night), location, country, category, ratingAvg,
+//             ratingCount, bedrooms, bathrooms, maxGuests, instantBook, ...
+//   stats:    { listingCount, hostCount, cityCount } (numbers, 0 on error)
+//   listingCount: same as stats.listingCount, for convenience.
+// On any DB error featured=[] and stats are 0 — home must never 500.
+app.get("/", async (req, res) => {
+  let featured = [];
+  const stats = { listingCount: 0, hostCount: 0, cityCount: 0 };
+  try {
+    const published = { status: { $nin: ["paused", "flagged"] } };
+    const [featuredDocs, listingCount, hostCount, cities] = await Promise.all([
+      Listing.find(published)
+        .sort({ ratingAvg: -1, ratingCount: -1 })
+        .limit(8)
+        .lean(),
+      Listing.countDocuments(published),
+      User.countDocuments({ role: "host" }),
+      Listing.distinct("location", published),
+    ]);
+    featured = featuredDocs;
+    stats.listingCount = listingCount;
+    stats.hostCount = hostCount;
+    stats.cityCount = cities.filter(Boolean).length;
+  } catch (err) {
+    console.error("home featured listings failed:", err.message);
+  }
+  res.render("home.ejs", {
+    featured,
+    stats,
+    listingCount: stats.listingCount,
+    pageTitle: "Cozio — Vacation rentals, homes and stays",
+    metaDescription: "Book vacation rentals, homes and unique stays on Cozio with instant booking, secure payments and host dashboards.",
+  });
 });
 app.get("/robots.txt", (req, res) => {
   res.type("text/plain").send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /host\nDisallow: /bookings\nDisallow: /messages\nSitemap: ${req.protocol}://${req.get("host")}/sitemap.xml\n`);

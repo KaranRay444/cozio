@@ -1,12 +1,20 @@
-<% if(success && success.length) {%>
-    <div class="alert alert-success alert-dismissible fade show col-6 offset-3" role="alert">
-        <%= success %>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-    <% } %>
-        <% if(error && error.length) {%>
-            <div class="alert alert-danger alert-dismissible fade show col-6 offset-3" role="alert">
-                <%= error %>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-            <% } %>
+<% const czSuccess = (typeof success !== 'undefined' && success) ? [].concat(success) : [];
+   const czError = (typeof error !== 'undefined' && error) ? [].concat(error) : []; %>
+<% if (czSuccess.length || czError.length) { %>
+<div class="cz-toast-wrap" aria-live="polite">
+  <% czSuccess.forEach(function (msg) { %>
+  <div class="cz-toast cz-toast--success" role="status">
+    <i class="fa-solid fa-circle-check mt-1"></i>
+    <span><%= msg %></span>
+    <button type="button" class="cz-toast-close" data-cz-toast-close aria-label="Dismiss"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  <% }); %>
+  <% czError.forEach(function (msg) { %>
+  <div class="cz-toast cz-toast--error" role="alert">
+    <i class="fa-solid fa-circle-exclamation mt-1"></i>
+    <span><%= msg %></span>
+    <button type="button" class="cz-toast-close" data-cz-toast-close aria-label="Dismiss"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  <% }); %>
+</div>
+<% } %>

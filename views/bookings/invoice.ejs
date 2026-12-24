@@ -1,18 +1,77 @@
 <% layout("/layouts/boilerplate.ejs") %>
-<div class="py-4 invoice"><div class="dash-card">
-<div class="d-flex justify-content-between flex-wrap"><div><h2 class="fw-bold">COZIO</h2><p class="text-muted">Tax invoice</p></div>
-<div class="text-end"><p class="mb-1"><b><%=booking.invoiceNumber%></b></p><p class="text-muted"><%=booking.createdAt.toDateString()%></p></div></div><hr>
-<p><b>Guest:</b> <%=booking.guest.username%> (<%=booking.guest.email%>)<br><b>Host:</b> <%=booking.host.username%><br>
-<b>Stay:</b> <%=booking.listing.title%>, <%=booking.listing.location%><br>
-<b>Dates:</b> <%=booking.checkIn.toDateString()%> → <%=booking.checkOut.toDateString()%> · <%=booking.nights%> nights · <%=booking.guests%> guests<br>
-<b>Confirmation:</b> <%=booking.confirmationCode%> · <b>Status:</b> <%=booking.status%> / <%=booking.paymentStatus%></p>
-<table class="table"><tbody>
-<tr><td>₹<%=booking.pricePerNight.toLocaleString('en-IN')%> × <%=booking.nights%> nights</td><td class="text-end">₹<%=booking.subtotal.toLocaleString('en-IN')%></td></tr>
-<tr><td>Cleaning fee</td><td class="text-end">₹<%=booking.cleaningFee.toLocaleString('en-IN')%></td></tr>
-<tr><td>Service fee</td><td class="text-end">₹<%=booking.serviceFee.toLocaleString('en-IN')%></td></tr>
-<tr><td>GST</td><td class="text-end">₹<%=booking.taxes.toLocaleString('en-IN')%></td></tr>
-<tr class="fw-bold"><td>Total</td><td class="text-end">₹<%=booking.total.toLocaleString('en-IN')%></td></tr>
-<% if(booking.refundAmount){%><tr><td>Refund</td><td class="text-end">− ₹<%=booking.refundAmount.toLocaleString('en-IN')%></td></tr><%}%>
-</tbody></table>
-<button class="btn btn-dark d-print-none" onclick="window.print()">Print / Save PDF</button>
-</div></div>
+<%
+  const fmt = d => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  const inr = n => '₹' + Number(n || 0).toLocaleString('en-IN');
+%>
+<style>
+  @media print {
+    .invoice .cz-card, .invoice .dash-card { box-shadow: none !important; border: none !important; }
+    .invoice { padding: 0 !important; }
+  }
+</style>
+<div class="cz-container py-4 py-md-5 invoice" style="max-width:860px">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 d-print-none">
+    <a href="/bookings/<%= booking._id %>" class="text-muted small text-decoration-none"><i class="fa-solid fa-arrow-left me-1"></i>Back to booking</a>
+    <button class="cz-btn cz-btn-primary btn btn-dark" onclick="window.print()"><i class="fa-solid fa-print me-1"></i>Print / Save PDF</button>
+  </div>
+
+  <div class="cz-card dash-card p-4 p-md-5">
+    <div class="d-flex justify-content-between flex-wrap gap-3">
+      <div>
+        <h1 class="h2 fw-bold mb-1" style="letter-spacing:.04em">COZIO</h1>
+        <p class="text-muted mb-0">Tax invoice</p>
+      </div>
+      <div class="text-md-end">
+        <p class="mb-1"><b><%= booking.invoiceNumber %></b></p>
+        <p class="text-muted mb-1"><%= fmt(booking.createdAt) %></p>
+        <span class="cz-pill-status status-pill status-<%= booking.status %>"><%= booking.status %></span>
+        <span class="cz-badge badge rounded-pill text-bg-light border text-capitalize"><%= booking.paymentStatus.replace(/_/g, ' ') %></span>
+      </div>
+    </div>
+
+    <hr>
+
+    <div class="row g-3 mb-2">
+      <div class="col-md-6">
+        <small class="text-muted d-block text-uppercase fw-bold">Guest</small>
+        <b><%= booking.guest.username %></b><br>
+        <span class="text-muted"><%= booking.guest.email %></span>
+      </div>
+      <div class="col-md-6">
+        <small class="text-muted d-block text-uppercase fw-bold">Host</small>
+        <b><%= booking.host.username %></b>
+      </div>
+      <div class="col-md-6">
+        <small class="text-muted d-block text-uppercase fw-bold">Stay</small>
+        <b><%= booking.listing.title %></b><br>
+        <span class="text-muted"><%= booking.listing.location %></span>
+      </div>
+      <div class="col-md-6">
+        <small class="text-muted d-block text-uppercase fw-bold">Dates</small>
+        <b><%= fmt(booking.checkIn) %> → <%= fmt(booking.checkOut) %></b><br>
+        <span class="text-muted"><%= booking.nights %> nights · <%= booking.guests %> guests · <%= booking.confirmationCode %></span>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="cz-table table align-middle mb-0">
+        <thead>
+          <tr><th scope="col">Description</th><th scope="col" class="text-end">Amount</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><%= inr(booking.pricePerNight) %> × <%= booking.nights %> nights</td><td class="text-end"><%= inr(booking.subtotal) %></td></tr>
+          <% if (booking.discount) { %><tr class="text-success"><td>Coupon discount <%= booking.couponCode || '' %></td><td class="text-end">−<%= inr(booking.discount) %></td></tr><% } %>
+          <% if (booking.lengthDiscount) { %><tr class="text-success"><td>Length-of-stay discount</td><td class="text-end">−<%= inr(booking.lengthDiscount) %></td></tr><% } %>
+          <tr><td>Cleaning fee</td><td class="text-end"><%= inr(booking.cleaningFee) %></td></tr>
+          <tr><td>Service fee</td><td class="text-end"><%= inr(booking.serviceFee) %></td></tr>
+          <tr><td>GST</td><td class="text-end"><%= inr(booking.taxes) %></td></tr>
+          <tr class="fw-bold border-top"><td>Total</td><td class="text-end"><%= inr(booking.total) %></td></tr>
+          <% if (booking.refundAmount) { %><tr><td>Refund</td><td class="text-end">− <%= inr(booking.refundAmount) %></td></tr><% } %>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="small text-muted mt-4 mb-0">Status: <b class="text-capitalize"><%= booking.status %></b> / <b class="text-capitalize"><%= booking.paymentStatus.replace(/_/g, ' ') %></b> · Confirmation <b><%= booking.confirmationCode %></b></p>
+    <p class="small text-muted mb-0">Thank you for booking with Cozio.</p>
+  </div>
+</div>

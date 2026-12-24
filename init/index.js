@@ -1,3 +1,7 @@
+// ⚠️ DANGEROUS LEGACY SCRIPT — DO NOT RUN against production (or any DB you
+// care about): initDB() below calls Listing.deleteMany({}) and wipes every
+// listing, then inserts old sample data with a hardcoded owner id.
+// Use the safe, idempotent seed instead:  npm run seed   (init/seed.js)
 const mongoose = require("mongoose");
 const initData = require("./sample.js");
 const Listing = require("../models/listing.js");

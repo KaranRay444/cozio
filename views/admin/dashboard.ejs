@@ -1,59 +1,209 @@
 <% layout("/layouts/boilerplate.ejs") %>
-<div class="py-4"><h1 class="fw-bold mb-1">Admin</h1><p class="text-muted">Users, listings, bookings, revenue and payouts.</p>
-<div class="row g-3 my-2"><% [['Users',stats.users],['Hosts',stats.hosts],['Listings',stats.listings],['Bookings',stats.bookings],
-['Gross revenue','₹'+stats.revenue.toLocaleString('en-IN')],['Platform fees','₹'+stats.platformFees.toLocaleString('en-IN')],
-['Payouts due','₹'+stats.payoutsDue.toLocaleString('en-IN')]].forEach(([k,v])=>{%>
-<div class="col-6 col-md"><div class="stat-card"><small><%=k%></small><h3><%=v%></h3></div></div><%})%></div>
+<%
+  const inr = n => '₹' + Number(n || 0).toLocaleString('en-IN');
+  const couponList = (typeof coupons !== 'undefined' && coupons) ? coupons : [];
+  const reviewList = (typeof flaggedReviews !== 'undefined' && flaggedReviews) ? flaggedReviews : [];
+%>
+<div class="cz-container py-4 py-md-5">
+  <div class="mb-4">
+    <h1 class="fw-bold mb-1">Admin</h1>
+    <p class="text-muted mb-0">Users, listings, bookings, revenue and payouts.</p>
+  </div>
 
-<h4 class="mt-4">Bookings & payouts</h4><div class="table-responsive dash-card p-0"><table class="table align-middle mb-0">
-<thead><tr><th>Code</th><th>Guest → Host</th><th>Listing</th><th>Total</th><th>Payout</th><th>Status</th><th></th></tr></thead><tbody>
-<% for(let b of bookings){%><tr><td class="small"><%=b.confirmationCode%></td><td><%=b.guest.username%> → <%=b.host.username%></td>
-<td><%=b.listing.title%></td><td>₹<%=b.total.toLocaleString('en-IN')%></td><td>₹<%=b.hostPayout.toLocaleString('en-IN')%> <small class="text-muted"><%=b.payoutStatus%></small></td>
-<td><span class="status-pill status-<%=b.status%>"><%=b.status%></span><br><small><%=b.paymentStatus%></small></td>
-<td><% if(b.paymentStatus==='paid'&&b.payoutStatus==='pending'&&b.status!=='cancelled'){%>
-<form method="post" action="/admin/bookings/<%=b._id%>/payout"><button class="btn btn-sm btn-dark">Mark payout paid</button></form><%}%></td></tr><%}%>
-</tbody></table></div>
+  <div class="row g-3 mb-3">
+    <% [
+      ['fa-solid fa-users', 'Users', stats.users],
+      ['fa-solid fa-house-user', 'Hosts', stats.hosts],
+      ['fa-solid fa-house', 'Listings', stats.listings],
+      ['fa-regular fa-calendar-check', 'Bookings', stats.bookings],
+      ['fa-solid fa-indian-rupee-sign', 'Gross revenue', inr(stats.revenue)],
+      ['fa-solid fa-percent', 'Platform fees', inr(stats.platformFees)],
+      ['fa-solid fa-money-bill-transfer', 'Payouts due', inr(stats.payoutsDue)]
+    ].forEach(([icon, k, v]) => { %>
+      <div class="col-6 col-md">
+        <div class="cz-stat stat-card h-100">
+          <small><i class="<%= icon %> me-1"></i><%= k %></small>
+          <h3><%= v %></h3>
+        </div>
+      </div>
+    <% }) %>
+  </div>
 
-<h4 class="mt-4">Users & roles</h4><div class="table-responsive dash-card p-0"><table class="table align-middle mb-0">
-<thead><tr><th>User</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>
-<% for(let u of users){%><tr><form method="post" action="/admin/users/<%=u._id%>"><td><b><%=u.username%></b></td><td><%=u.email%></td>
-<td><select name="role" class="form-select form-select-sm"><% ['guest','host','admin'].forEach(r=>{%><option <%=u.role===r?'selected':''%>><%=r%></option><%})%></select></td>
-<td><select name="status" class="form-select form-select-sm"><% ['active','suspended'].forEach(r=>{%><option <%=u.status===r?'selected':''%>><%=r%></option><%})%></select></td>
-<td><button class="btn btn-sm btn-dark">Save</button></td></form></tr><%}%>
-</tbody></table></div>
+  <nav class="d-flex flex-wrap gap-2 mb-2" aria-label="Admin sections">
+    <a class="cz-chip badge rounded-pill text-bg-light border px-3 py-2 text-decoration-none text-dark" href="#admin-bookings">Bookings &amp; payouts</a>
+    <a class="cz-chip badge rounded-pill text-bg-light border px-3 py-2 text-decoration-none text-dark" href="#admin-users">Users &amp; roles</a>
+    <a class="cz-chip badge rounded-pill text-bg-light border px-3 py-2 text-decoration-none text-dark" href="#admin-listings">Listings</a>
+    <a class="cz-chip badge rounded-pill text-bg-light border px-3 py-2 text-decoration-none text-dark" href="#admin-coupons">Coupons</a>
+    <a class="cz-chip badge rounded-pill text-bg-light border px-3 py-2 text-decoration-none text-dark" href="#admin-reviews">Flagged reviews<% if (reviewList.length) { %> (<%= reviewList.length %>)<% } %></a>
+  </nav>
 
-<h4 class="mt-4">Listings</h4><div class="table-responsive dash-card p-0"><table class="table align-middle mb-0">
-<thead><tr><th>Listing</th><th>Host</th><th>Price</th><th>Status</th><th></th></tr></thead><tbody>
-<% for(let l of listings){%><tr><form method="post" action="/admin/listings/<%=l._id%>">
-<td><a href="/listings/<%=l._id%>"><%=l.title%></a><br><small class="text-muted"><%=l.location%></small></td>
-<td><%=l.owner?l.owner.username:'—'%></td><td>₹<%=l.price.toLocaleString('en-IN')%></td>
-<td><select name="status" class="form-select form-select-sm"><% ['published','paused','flagged'].forEach(r=>{%><option <%=(l.status||'published')===r?'selected':''%>><%=r%></option><%})%></select></td>
-<td><button class="btn btn-sm btn-dark">Save</button></td></form></tr><%}%>
-</tbody></table></div>
+  <section class="cz-section mt-4" id="admin-bookings">
+    <h2 class="cz-section-title h4 fw-bold mb-3">Bookings &amp; payouts</h2>
+    <div class="cz-card dash-card table-responsive p-0">
+      <table class="cz-table table align-middle mb-0">
+        <thead><tr><th scope="col">Code</th><th scope="col">Guest → Host</th><th scope="col">Listing</th><th scope="col">Total</th><th scope="col">Payout</th><th scope="col">Status</th><th scope="col" class="text-end">Actions</th></tr></thead>
+        <tbody>
+          <% for (let b of bookings) { %>
+            <tr>
+              <td class="small text-nowrap"><b><%= b.confirmationCode %></b></td>
+              <td class="text-nowrap"><%= b.guest.username %> <span class="text-muted">→</span> <%= b.host.username %></td>
+              <td><%= b.listing.title %></td>
+              <td class="text-nowrap"><b><%= inr(b.total) %></b></td>
+              <td class="text-nowrap"><%= inr(b.hostPayout) %><br><small class="text-muted text-capitalize"><%= String(b.payoutStatus || '').replace(/_/g, ' ') %></small></td>
+              <td><span class="cz-pill-status status-pill status-<%= b.status %>"><%= b.status %></span><br><small class="text-muted text-capitalize"><%= b.paymentStatus.replace(/_/g, ' ') %></small></td>
+              <td class="text-end">
+                <% if (b.paymentStatus === 'paid' && b.payoutStatus === 'pending' && b.status !== 'cancelled') { %>
+                  <form method="post" action="/admin/bookings/<%= b._id %>/payout"><button class="cz-btn cz-btn-primary btn btn-sm btn-dark text-nowrap">Mark payout paid</button></form>
+                <% } %>
+              </td>
+            </tr>
+          <% } %>
+          <% if (!bookings.length) { %>
+            <tr><td colspan="7" class="text-center text-muted py-5"><i class="fa-regular fa-calendar d-block mb-2" style="font-size:1.8rem"></i>No bookings yet.</td></tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </section>
 
-<h4 class="mt-4">Coupons</h4><div class="dash-card">
-<form method="post" action="/admin/coupons/new" class="row g-2 align-items-end">
-<div class="col-md-2"><label class="form-label small">Code</label><input name="code" class="form-control" placeholder="WELCOME10" required></div>
-<div class="col-md-2"><label class="form-label small">Type</label><select name="type" class="form-select"><option value="percent">Percent %</option><option value="flat">Flat ₹</option></select></div>
-<div class="col-md-2"><label class="form-label small">Value</label><input name="value" type="number" min="1" class="form-control" required></div>
-<div class="col-md-2"><label class="form-label small">Max discount ₹</label><input name="maxDiscount" type="number" min="0" class="form-control" value="0"></div>
-<div class="col-md-2"><label class="form-label small">Min subtotal ₹</label><input name="minSubtotal" type="number" min="0" class="form-control" value="0"></div>
-<div class="col-md-2"><label class="form-label small">Usage limit</label><input name="usageLimit" type="number" min="0" class="form-control" value="0"></div>
-<div class="col-md-3"><label class="form-label small">Expires</label><input name="expiresAt" type="date" class="form-control"></div>
-<div class="col-md-2"><button class="btn btn-dark">Create coupon</button></div></form>
-<% if(typeof coupons!=='undefined'&&coupons.length){%><div class="table-responsive mt-3"><table class="table align-middle mb-0">
-<thead><tr><th>Code</th><th>Offer</th><th>Used</th><th>Status</th><th></th></tr></thead><tbody>
-<% for(let c of coupons){%><tr><td><b><%=c.code%></b></td><td><%=c.type==='flat'?'₹'+c.value:c.value+'%'%><%=c.maxDiscount?' up to ₹'+c.maxDiscount:''%></td>
-<td><%=c.usedCount%><%=c.usageLimit?' / '+c.usageLimit:''%></td><td><%=c.active?'Active':'Inactive'%></td>
-<td class="text-nowrap"><form class="d-inline" method="post" action="/admin/coupons/<%=c._id%>"><input type="hidden" name="action" value="toggle"><button class="btn btn-sm btn-outline-dark"><%=c.active?'Deactivate':'Activate'%></button></form>
-<form class="d-inline" method="post" action="/admin/coupons/<%=c._id%>"><input type="hidden" name="action" value="delete"><button class="btn btn-sm btn-outline-danger">Delete</button></form></td></tr><%}%>
-</tbody></table></div><%}%></div>
+  <section class="cz-section mt-5" id="admin-users">
+    <h2 class="cz-section-title h4 fw-bold mb-3">Users &amp; roles</h2>
+    <div class="cz-card dash-card table-responsive p-0">
+      <table class="cz-table table align-middle mb-0">
+        <thead><tr><th scope="col">User</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col" class="text-end">Actions</th></tr></thead>
+        <tbody>
+          <% for (let u of users) { %>
+            <tr>
+              <form method="post" action="/admin/users/<%= u._id %>">
+                <td>
+                  <span class="d-flex align-items-center gap-2">
+                    <span class="cz-avatar d-inline-flex align-items-center justify-content-center rounded-circle fw-bold text-white flex-shrink-0"
+                          style="width:34px;height:34px;background:var(--accent,#0f766e);font-size:.85rem"><%= u.username.charAt(0).toUpperCase() %></span>
+                    <b><%= u.username %></b>
+                  </span>
+                </td>
+                <td><%= u.email %></td>
+                <td style="min-width:130px">
+                  <select name="role" class="cz-input form-select form-select-sm" aria-label="Role for <%= u.username %>">
+                    <% ['guest', 'host', 'admin'].forEach(r => { %><option <%= u.role === r ? 'selected' : '' %>><%= r %></option><% }) %>
+                  </select>
+                </td>
+                <td style="min-width:130px">
+                  <select name="status" class="cz-input form-select form-select-sm" aria-label="Status for <%= u.username %>">
+                    <% ['active', 'suspended'].forEach(r => { %><option <%= u.status === r ? 'selected' : '' %>><%= r %></option><% }) %>
+                  </select>
+                </td>
+                <td class="text-end"><button class="cz-btn cz-btn-primary btn btn-sm btn-dark">Save</button></td>
+              </form>
+            </tr>
+          <% } %>
+          <% if (!users.length) { %>
+            <tr><td colspan="5" class="text-center text-muted py-5"><i class="fa-solid fa-users d-block mb-2" style="font-size:1.8rem"></i>No users yet.</td></tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </section>
 
-<h4 class="mt-4">Flagged reviews</h4><div class="dash-card">
-<% if(typeof flaggedReviews==='undefined'||!flaggedReviews.length){%><p class="text-muted mb-0">No flagged reviews.</p><%}%>
-<% for(let rv of (flaggedReviews||[])){%><div class="d-flex justify-content-between gap-2 border-bottom py-2">
-<span><b>@<%=rv.author?rv.author.username:'user'%></b> · <%=rv.rating%>★ · <%=rv.comment%>
-<br><small class="text-muted"><%=rv.listing?rv.listing.title:''%></small></span>
-<span class="text-nowrap"><form class="d-inline" method="post" action="/admin/reviews/<%=rv._id%>"><input type="hidden" name="status" value="published"><button class="btn btn-sm btn-outline-dark">Restore</button></form>
-<form class="d-inline" method="post" action="/admin/reviews/<%=rv._id%>"><input type="hidden" name="status" value="removed"><button class="btn btn-sm btn-outline-danger">Remove</button></form></span></div><%}%>
-</div></div>
+  <section class="cz-section mt-5" id="admin-listings">
+    <h2 class="cz-section-title h4 fw-bold mb-3">Listings</h2>
+    <div class="cz-card dash-card table-responsive p-0">
+      <table class="cz-table table align-middle mb-0">
+        <thead><tr><th scope="col">Listing</th><th scope="col">Host</th><th scope="col">Price</th><th scope="col">Status</th><th scope="col" class="text-end">Actions</th></tr></thead>
+        <tbody>
+          <% for (let l of listings) { %>
+            <tr>
+              <form method="post" action="/admin/listings/<%= l._id %>">
+                <td>
+                  <span class="d-flex align-items-center gap-2">
+                    <% if (l.img && l.img.url) { %><img src="<%= l.img.url %>" class="trip-thumb flex-shrink-0" style="width:56px;height:42px" alt=""><% } %>
+                    <span><a class="text-decoration-none fw-bold text-dark" href="/listings/<%= l._id %>"><%= l.title %></a><br><small class="text-muted"><%= l.location %></small></span>
+                  </span>
+                </td>
+                <td><%= l.owner ? l.owner.username : '—' %></td>
+                <td class="text-nowrap"><%= inr(l.price) %><small class="text-muted">/night</small></td>
+                <td style="min-width:140px">
+                  <select name="status" class="cz-input form-select form-select-sm" aria-label="Status for <%= l.title %>">
+                    <% ['published', 'paused', 'flagged'].forEach(r => { %><option <%= (l.status || 'published') === r ? 'selected' : '' %>><%= r %></option><% }) %>
+                  </select>
+                </td>
+                <td class="text-end"><button class="cz-btn cz-btn-primary btn btn-sm btn-dark">Save</button></td>
+              </form>
+            </tr>
+          <% } %>
+          <% if (!listings.length) { %>
+            <tr><td colspan="5" class="text-center text-muted py-5"><i class="fa-solid fa-house d-block mb-2" style="font-size:1.8rem"></i>No listings yet.</td></tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="cz-section mt-5" id="admin-coupons">
+    <h2 class="cz-section-title h4 fw-bold mb-3">Coupons</h2>
+    <div class="cz-card dash-card">
+      <form method="post" action="/admin/coupons/new" class="row g-2 align-items-end">
+        <div class="col-6 col-md-2"><label class="cz-label form-label small" for="couponCode">Code</label><input id="couponCode" name="code" class="cz-input form-control" placeholder="WELCOME10" required></div>
+        <div class="col-6 col-md-2"><label class="cz-label form-label small" for="couponType">Type</label>
+          <select id="couponType" name="type" class="cz-input form-select"><option value="percent">Percent %</option><option value="flat">Flat ₹</option></select></div>
+        <div class="col-6 col-md-2"><label class="cz-label form-label small" for="couponValue">Value</label><input id="couponValue" name="value" type="number" min="1" class="cz-input form-control" required></div>
+        <div class="col-6 col-md-2"><label class="cz-label form-label small" for="couponMax">Max discount ₹</label><input id="couponMax" name="maxDiscount" type="number" min="0" class="cz-input form-control" value="0"></div>
+        <div class="col-6 col-md-2"><label class="cz-label form-label small" for="couponMin">Min subtotal ₹</label><input id="couponMin" name="minSubtotal" type="number" min="0" class="cz-input form-control" value="0"></div>
+        <div class="col-6 col-md-2"><label class="cz-label form-label small" for="couponLimit">Usage limit</label><input id="couponLimit" name="usageLimit" type="number" min="0" class="cz-input form-control" value="0"></div>
+        <div class="col-6 col-md-3"><label class="cz-label form-label small" for="couponExpires">Expires</label><input id="couponExpires" name="expiresAt" type="date" class="cz-input form-control"></div>
+        <div class="col-6 col-md-3"><button class="cz-btn cz-btn-primary btn btn-dark w-100"><i class="fa-solid fa-ticket me-1"></i>Create coupon</button></div>
+      </form>
+
+      <% if (couponList.length) { %>
+        <div class="table-responsive mt-4">
+          <table class="cz-table table align-middle mb-0">
+            <thead><tr><th scope="col">Code</th><th scope="col">Offer</th><th scope="col">Used</th><th scope="col">Status</th><th scope="col" class="text-end">Actions</th></tr></thead>
+            <tbody>
+              <% for (let c of couponList) { %>
+                <tr>
+                  <td><span class="cz-chip badge rounded-pill text-bg-light border px-3 py-2"><b><%= c.code %></b></span></td>
+                  <td><%= c.type === 'flat' ? '₹' + c.value : c.value + '%' %><%= c.maxDiscount ? ' up to ₹' + c.maxDiscount : '' %></td>
+                  <td><%= c.usedCount %><%= c.usageLimit ? ' / ' + c.usageLimit : '' %></td>
+                  <td><span class="cz-pill-status status-pill <%= c.active ? 'status-confirmed' : 'status-cancelled' %>"><%= c.active ? 'Active' : 'Inactive' %></span></td>
+                  <td class="text-end text-nowrap">
+                    <form class="d-inline" method="post" action="/admin/coupons/<%= c._id %>"><input type="hidden" name="action" value="toggle"><button class="cz-btn cz-btn-ghost btn btn-sm btn-outline-dark"><%= c.active ? 'Deactivate' : 'Activate' %></button></form>
+                    <form class="d-inline" method="post" action="/admin/coupons/<%= c._id %>"><input type="hidden" name="action" value="delete"><button class="cz-btn cz-btn-danger btn btn-sm btn-outline-danger">Delete</button></form>
+                  </td>
+                </tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      <% } else { %>
+        <p class="text-muted border rounded-3 p-3 mt-4 mb-0"><i class="fa-solid fa-ticket me-1"></i>No coupons yet — create your first offer above.</p>
+      <% } %>
+    </div>
+  </section>
+
+  <section class="cz-section mt-5" id="admin-reviews">
+    <h2 class="cz-section-title h4 fw-bold mb-3">Flagged reviews</h2>
+    <div class="cz-card dash-card">
+      <% if (!reviewList.length) { %>
+        <div class="cz-empty empty-state py-4">
+          <i class="fa-regular fa-circle-check"></i>
+          <h4 class="fw-bold">No flagged reviews</h4>
+          <p class="mb-0">Reviews reported by users will appear here for moderation.</p>
+        </div>
+      <% } %>
+      <% for (let rv of reviewList) { %>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom py-3">
+          <span>
+            <b>@<%= rv.author ? rv.author.username : 'user' %></b>
+            <span class="cz-badge badge rounded-pill text-bg-light border ms-1"><i class="fa-solid fa-star text-warning me-1"></i><%= rv.rating %></span>
+            <span class="d-block mt-1"><%= rv.comment %></span>
+            <small class="text-muted"><%= rv.listing ? rv.listing.title : '' %></small>
+          </span>
+          <span class="text-nowrap">
+            <form class="d-inline" method="post" action="/admin/reviews/<%= rv._id %>"><input type="hidden" name="status" value="published"><button class="cz-btn cz-btn-ghost btn btn-sm btn-outline-dark">Restore</button></form>
+            <form class="d-inline" method="post" action="/admin/reviews/<%= rv._id %>"><input type="hidden" name="status" value="removed"><button class="cz-btn cz-btn-danger btn btn-sm btn-outline-danger">Remove</button></form>
+          </span>
+        </div>
+      <% } %>
+    </div>
+  </section>
+</div>

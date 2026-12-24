@@ -8,7 +8,8 @@
   "main": "app.js",
   "scripts": {
     "start": "node app.js",
-    "test": "node --test tests/booking.test.js tests/otp.test.js"
+    "test": "node --test tests/booking.test.js tests/otp.test.js tests/mail.test.js tests/seed.test.js",
+    "seed": "node init/seed.js"
   },
   "keywords": [],
   "author": "",
