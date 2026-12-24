@@ -73,12 +73,13 @@ test("isJunkLike is conservative", () => {
   // Any real signal disqualifies junk status.
   assert.equal(isJunkLike({ desc: "short", ratingCount: 3, reviews: [] }), false);
   assert.equal(isJunkLike({ desc: "a".repeat(120), ratingCount: 0, reviews: [] }), false);
-  assert.equal(isJunkLike({ desc: "short", ratingCount: 0, reviews: ["r1"] }), false);
+  assert.equal(isJunkLike({ desc: "short", ratingCount: 0, reviews: ["r1"] }), true); // gibberish stub + test reviews = junk (prod "villa 01")
+  assert.equal(isJunkLike({ desc: "Lovely quiet home near the beach with garden", ratingCount: 0, reviews: ["r1"] }), false);
   assert.equal(isJunkLike({ seedKey: "goa-assagao-villa", desc: "", ratingCount: 0 }), false);
   assert.equal(isJunkLike(null), false);
 });
 
-test("assessListings: seed only when empty or all junk", () => {
+test("assessListings: seed whenever showcase catalogue incomplete", () => {
   const junk = { title: "villa 01", desc: "test", ratingCount: 0, reviews: [] };
   const real = { title: "Real home", desc: "a".repeat(120), ratingCount: 0, reviews: [] };
   const seeded = SEED_LISTINGS.map((s) => ({ seedKey: s.seedKey }));
@@ -87,9 +88,9 @@ test("assessListings: seed only when empty or all junk", () => {
   assert.equal(assessListings([junk, junk]).needsSeed, true);
   assert.equal(assessListings([junk, junk]).allJunk, true);
   // Mixed real + junk: do not seed on boot, do not touch the junk.
-  assert.equal(assessListings([junk, real]).needsSeed, false);
+  assert.equal(assessListings([junk, real]).needsSeed, true); // additive upsert is safe
   assert.equal(assessListings([junk, real]).allJunk, false);
-  assert.equal(assessListings([real]).needsSeed, false);
+  assert.equal(assessListings([real]).needsSeed, true);
   // Already seeded: nothing to do (idempotent boot).
   assert.equal(assessListings(seeded).needsSeed, false);
   assert.equal(assessListings(seeded).seedComplete, true);

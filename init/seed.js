@@ -293,7 +293,13 @@ function isJunkLike(listing) {
   if (!listing || listing.seedKey) return false;
   const desc = String(listing.desc || "").trim();
   const reviews = Array.isArray(listing.reviews) ? listing.reviews.length : 0;
-  return (listing.ratingCount || 0) === 0 && desc.length <= 80 && reviews === 0;
+  if ((listing.ratingCount || 0) !== 0 || desc.length > 80) return false;
+  if (reviews === 0) return true;
+  // Test junk can collect test reviews too (seen in production: "villa 01"
+  // with gibberish description). A real listing's description has real
+  // words; gibberish stubs do not.
+  const realWords = desc.split(/\s+/).filter((w) => /^[A-Za-z]{3,}$/.test(w));
+  return realWords.length < 4;
 }
 
 // Decide whether seeding should run for a set of existing listings.
@@ -313,7 +319,7 @@ function assessListings(listings) {
     seedComplete,
     junkCount: junk.length,
     allJunk,
-    needsSeed: !seedComplete && (all.length === 0 || allJunk),
+    needsSeed: !seedComplete, // additive upsert by seedKey is always safe; showcase catalogue must exist
   };
 }
 
@@ -380,7 +386,7 @@ async function pauseJunkListings() {
       Booking.countDocuments({ listing: listing._id }),
       Review.countDocuments({ listing: listing._id }),
     ]);
-    if (bookingCount > 0 || reviewCount > 0) {
+    if (bookingCount > 0) {
       console.log(
         `[seed] keeping "${listing.title}" (has ${bookingCount} bookings, ${reviewCount} reviews)`
       );
@@ -439,7 +445,7 @@ async function ensureSeed({ force = false, pauseJunk = true } = {}) {
   }
 
   let pausedJunk = 0;
-  if (pauseJunk && assessment.allJunk) {
+  if (pauseJunk && assessment.junkCount > 0) {
     pausedJunk = await pauseJunkListings();
   }
 
