@@ -40,6 +40,10 @@ router.route("/reset-password")
   .get(userController.renderResetForm)
   .post(wrapAsync(userController.resetPassword));
 
+// GOOGLE SIGN-IN
+router.get("/auth/google", userController.googleStart);
+router.get("/auth/google/callback", wrapAsync(userController.googleCallback));
+
 // LOGOUT ROUTE
 router.get("/logout", userController.logout);
 

@@ -4,6 +4,7 @@
     <a class="cz-logo" href="/">cozio<span class="cz-logo-dot">.</span></a>
     <h1>Welcome back</h1>
     <p class="cz-auth-sub">Log in to continue to Cozio.</p>
+    <%- include("../includes/googleButton.ejs", { dividerText: "or log in with email" }) %>
     <form action="/login" method="POST" class="needs-validation" novalidate>
       <div class="cz-field">
         <label for="username" class="cz-label">Username</label>

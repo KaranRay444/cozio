@@ -1,4 +1,5 @@
 const User = require("../models/user");
+const { createGoogleHandlers } = require("../utils/googleAuth");
 const { sendMail, mailConfigured } = require("../utils/mail");
 const { otpEmail } = require("../utils/mailTemplates");
 const {
@@ -189,3 +190,10 @@ module.exports.resetPassword = async (req, res) => {
     res.redirect("/login");
   } catch (err) { req.flash("error", err.message); res.redirect("/reset-password"); }
 };
+
+// GOOGLE SIGN-IN (OAuth 2.0 authorization-code flow; see utils/googleAuth.js).
+// Inert until GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET are set: the button is
+// hidden and these routes redirect to /login with an explanation.
+const googleHandlers = createGoogleHandlers({ User });
+module.exports.googleStart = googleHandlers.start;
+module.exports.googleCallback = googleHandlers.callback;

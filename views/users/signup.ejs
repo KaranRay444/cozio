@@ -4,6 +4,7 @@
     <a class="cz-logo" href="/">cozio<span class="cz-logo-dot">.</span></a>
     <h1>Create your account</h1>
     <p class="cz-auth-sub">Find your stay — or list your home — with Cozio.</p>
+    <%- include("../includes/googleButton.ejs", { dividerText: "or sign up with email" }) %>
     <form action="/signup" method="POST" class="needs-validation" novalidate>
       <div class="cz-field">
         <label for="username" class="cz-label">Username</label>

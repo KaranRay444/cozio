@@ -6,6 +6,10 @@ const userSchema = new Schema({
   role: { type: String, enum: ["guest", "host", "admin"], default: "guest", index: true },
   status: { type: String, enum: ["active", "suspended"], default: "active" },
   phone: String,
+  name: String, // display name (from Google sign-in, when available)
+  // Google account subject id ("sub"), set when the user signs in with
+  // Google. Sparse+unique: many accounts have none, none share one.
+  googleId: { type: String, unique: true, sparse: true, index: true },
   wishlist: [{ type: Schema.Types.ObjectId, ref: "Listing" }],
   wishlistCollections: [{ name: String, listings: [{ type: Schema.Types.ObjectId, ref: "Listing" }] }],
   bio: String, avatarUrl: String, languages: String,

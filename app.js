@@ -3,6 +3,7 @@ if (process.env.NODE_ENV !== "production") {
 }
 const express = require("express");
 const app = express();
+app.set("trust proxy", 1); // Vercel/Render sit behind a proxy (correct req.protocol)
 const mongoose = require("mongoose");
 const path = require("path");
 const methodOverride = require("method-override");
@@ -26,6 +27,7 @@ const messageRoutes = require("./routes/message");
 const Listing = require("./models/listing");
 const Notification = require("./models/notification");
 const { ensureSeed, needsSeed } = require("./init/seed");
+const { googleConfigured } = require("./utils/googleAuth");
 
 const dbUrl = process.env.DB_URL;
 
@@ -133,6 +135,7 @@ app.use(async (req, res, next) => {
   res.locals.success = req.flash("success");
   res.locals.error = req.flash("error");
   res.locals.currentUser = req.user;
+  res.locals.googleAuthEnabled = googleConfigured();
   next();
 });
 

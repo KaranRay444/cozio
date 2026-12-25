@@ -366,6 +366,22 @@ body.cz-show-tax .tax-info { display: inline; }
 .cz-form-card .cz-logo { font-size: 1.9rem; }
 .cz-form-card h1 { font-size: 1.5rem; margin: .9rem 0 .3rem; }
 .cz-form-card .cz-auth-sub { color: var(--muted); margin-bottom: 1.5rem; }
+/* Google sign-in button (official G mark, theme-matched shell) */
+.cz-google-btn {
+  display: flex; align-items: center; justify-content: center; gap: .65rem;
+  width: 100%; padding: .68rem 1.4rem; margin-bottom: 1.1rem;
+  font-family: var(--font); font-weight: 700; font-size: .95rem; line-height: 1.2;
+  color: var(--ink) !important; background: var(--surface);
+  border: 1px solid var(--line-strong); border-radius: var(--radius-pill);
+  text-decoration: none; cursor: pointer;
+  transition: transform .15s, box-shadow .15s, background .15s, border-color .15s;
+}
+.cz-google-btn:hover { background: var(--surface-2); border-color: var(--ink-soft); transform: translateY(-1px); box-shadow: var(--shadow); }
+.cz-google-btn:active { transform: translateY(0); }
+.cz-google-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-ring); }
+.cz-google-g { width: 20px; height: 20px; flex: none; }
+.cz-auth-divider { display: flex; align-items: center; gap: .8rem; margin: 0 0 1.1rem; color: var(--muted); font-size: .82rem; font-weight: 600; }
+.cz-auth-divider::before, .cz-auth-divider::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
 
 /* ---------- show page ---------- */
 .cz-gallery { display: grid; grid-template-columns: 2fr 1fr; gap: .6rem; }

@@ -79,6 +79,10 @@ MAP_TOKEN=your_ola_maps_api_key
 # Email OTP (see "Email OTP / Resend setup" below)
 RESEND_API_KEY=your_resend_api_key
 MAIL_FROM=Cozio <noreply@karanrajbhar.in>
+# Google sign-in (optional, see "Google sign-in setup" below)
+GOOGLE_CLIENT_ID=your_google_oauth_client_id
+GOOGLE_CLIENT_SECRET=your_google_oauth_client_secret
+GOOGLE_REDIRECT_URI=https://cozio.karanrajbhar.in/auth/google/callback
 ```
 
 ### 4. Seed demo listings (automatic, or manual)
@@ -201,7 +205,72 @@ Until a provider is configured at all, signup still works and the account is
 auto-verified, so the live site never breaks; OTP enforcement starts
 automatically once a provider is configured.
 
+## Google sign-in setup
+"Continue with Google" sits above the email form on `/login` and `/signup`.
+It is an OAuth 2.0 authorization-code flow implemented server-side in
+`utils/googleAuth.js` (state CSRF token + nonce + PKCE, and the Google
+`id_token` signature is verified against Google's JWKS before any account
+is touched). Email + password and the email-OTP signup/reset flows keep
+working exactly as before, with or without Google configured: until the
+env vars below are set, the Google button is hidden and `/auth/google`
+redirects back to `/login` with an explanation.
+
+Account behaviour:
+- Same email as an existing account -> Google is linked to that account
+  (role and password preserved, email marked verified). Never a duplicate.
+- New email -> a guest account is created with the Google name/avatar and
+  a generated username. No password is set; one can be added later via
+  "Forgot password" (email OTP).
+- A Google account whose email is **not verified** is rejected with a
+  clear message (linking is keyed on email, so an unverified address
+  could otherwise take over someone else's account).
+
+### 1. Create the OAuth client in Google Cloud Console
+1. Go to [console.cloud.google.com](https://console.cloud.google.com/) and
+   create (or select) a project, e.g. `cozio`.
+2. **APIs & Services -> OAuth consent screen**: choose **External**, fill in
+   the app name (`Cozio`), your support email and developer contact email,
+   add the scopes `openid`, `email`, `profile` (the defaults), and save.
+   While the app is in **Testing** status only listed test users can sign
+   in — add your own email under **Test users** to try it, then click
+   **Publish app** when ready for everyone (basic profile/email scopes do
+   not need Google verification review).
+3. **APIs & Services -> Credentials -> Create Credentials -> OAuth client
+   ID**: application type **Web application**, name e.g. `Cozio web`.
+4. Under **Authorized JavaScript origins** add:
+   - `https://cozio.karanrajbhar.in`
+   - `http://localhost:8080` (for local testing)
+5. Under **Authorized redirect URIs** add exactly:
+   - `https://cozio.karanrajbhar.in/auth/google/callback`
+   - `http://localhost:8080/auth/google/callback` (for local testing)
+6. Click **Create** and copy the **Client ID** and **Client secret**.
+
+### 2. Set the environment variables
+In **Vercel -> Cozio project -> Settings -> Environment Variables**
+(Production), and in your local `.env` for local runs:
+
+```env
+GOOGLE_CLIENT_ID=<client id from step 1>
+GOOGLE_CLIENT_SECRET=<client secret from step 1>
+GOOGLE_REDIRECT_URI=https://cozio.karanrajbhar.in/auth/google/callback
+```
+
+`GOOGLE_REDIRECT_URI` must match an Authorized redirect URI from step 1
+character for character. It is optional if `APP_BASE_URL` (or `BASE_URL`)
+is set — the callback is then derived as `<base>/auth/google/callback` —
+and falls back to the request origin otherwise; setting it explicitly in
+production is recommended. For local testing use
+`GOOGLE_REDIRECT_URI=http://localhost:8080/auth/google/callback`.
+
+### 3. Redeploy and verify
+Redeploy (Vercel -> Deployments -> Redeploy, or push a commit) so the env
+vars take effect, open `/login`, and confirm the **Continue with Google**
+button appears and signs you in. Signing in with the same email as an
+existing Cozio account links the two; a brand-new email creates a guest
+account.
+
+
 ## Tests
 ```bash
-npm test   # booking, OTP, mail (mocked Resend), seed data validation
+npm test   # booking, OTP, mail (mocked Resend), seed data, Google sign-in (mocked Google)
 ```
